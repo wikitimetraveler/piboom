@@ -20,7 +20,7 @@ import {
 import { getAllLoans } from './services/loan-pipeline.service.js';
 import { batchAnalyzeRisk } from './services/disaster-risk.service.js';
 import { ensureDisasterImpactGraphReady, refreshDisasterImpactGraphFromCurrentData } from './services/disaster-impact-graph.service.js';
-import { financePathNeedsSession, hasFinanceSession } from './lib/finance-session.js';
+import { pagePathNeedsSession, hasFinanceSession } from './lib/finance-session.js';
 import { scheduleDailyAt } from './lib/disaster-daily-scheduler.js';
 import { attachStudioRealtime } from './services/studio-socket.service.js';
 
@@ -145,7 +145,7 @@ app.use(express.urlencoded({ extended: true, limit: '50mb' }));
 
 function requireFinanceSession(req, res, next) {
   if (req.method !== 'GET' && req.method !== 'HEAD') return next();
-  if (!financePathNeedsSession(req.path)) return next();
+  if (!pagePathNeedsSession(req.path)) return next();
   if (hasFinanceSession(req)) return next();
   const returnTo = encodeURIComponent(req.originalUrl);
   return res.redirect(302, `/?returnTo=${returnTo}&financeLogin=1`);

@@ -11,6 +11,9 @@ import {
   listEadSamplesHandler,
   parseEadSampleHandler,
   chatEadExpertHandler,
+  listEadFolderHandler,
+  downloadEadFolderFile,
+  fileEadToEncompassHandler,
 } from '../controllers/ead.controller.js';
 import { MAX_ZIP_BYTES } from '../services/ead-appraisal.service.js';
 
@@ -30,6 +33,9 @@ const upload = multer({
 });
 
 router.get('/meta', eadMeta);
+router.get('/folder', listEadFolderHandler);
+router.get('/folder/:name', downloadEadFolderFile);
+router.post('/file', fileEadToEncompassHandler);
 router.get('/samples', listEadSamplesHandler);
 router.post('/assistant/chat', chatEadExpertHandler);
 router.post('/samples/:id/parse', parseEadSampleHandler);

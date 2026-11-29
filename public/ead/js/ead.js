@@ -19,6 +19,10 @@
     pdf: document.getElementById('eadPdf'),
     pdfEmpty: document.getElementById('eadPdfEmpty'),
     pdfLink: document.getElementById('eadPdfLink'),
+    loanNumber: document.getElementById('eadLoanNumber'),
+    fileBtn: document.getElementById('eadFileBtn'),
+    fileStatus: document.getElementById('eadFileStatus'),
+    folderList: document.getElementById('eadFolderList'),
     sampleSelect: document.getElementById('eadSampleSelect'),
     sampleLoadBtn: document.getElementById('eadSampleLoadBtn'),
     sampleHint: document.getElementById('eadSampleHint'),
@@ -28,6 +32,7 @@
     salesList: document.getElementById('eadSalesList'),
     salesLegend: document.getElementById('eadSalesLegend'),
     salesEmpty: document.getElementById('eadSalesEmpty'),
+    salesLayout: document.getElementById('eadSalesLayout'),
     expertLog: document.getElementById('eadExpertLog'),
     expertForm: document.getElementById('eadExpertForm'),
     expertInput: document.getElementById('eadExpertInput'),
@@ -364,9 +369,11 @@
           esc(img.url) +
           '" alt="' +
           esc(title) +
-          '" loading="lazy" />' +
+          '" />' +
           '<div class="ead-flip-front-bar">' +
-          '<span class="ead-flip-badge">' +
+          '<span class="ead-flip-badge" title="' +
+          esc(uadLabel(edit.group)) +
+          '">' +
           esc(uadLabel(edit.group)) +
           '</span>' +
           '<span class="ead-flip-front-title">' +
@@ -496,6 +503,8 @@
       }),
     };
     renderPdf(data.pdf);
+    currentSessionId = data.sessionId || null;
+    loadFolderList();
     const fatal = (data.findings || []).filter(function (f) {
       return f.severity !== 'Warning';
     }).length;
@@ -707,11 +716,111 @@
     return 'rgb(' + r + ',' + g + ',' + b + ')';
   }
 
+  let salesMap = null;
+  let salesPaintToken = 0;
+  let saleEntries = [];
+
+  const PUBLIC_PLACES = {
+    CA: { name: 'Grand Park, Los Angeles', lat: 34.0554, lng: -118.2453 },
+    MD: { name: 'Federal Hill Park, Baltimore', lat: 39.2796, lng: -76.6126 },
+    VA: { name: 'Capitol Square, Richmond', lat: 37.5388, lng: -77.4339 },
+    TX: { name: 'Republic Square, Austin', lat: 30.2676, lng: -97.7472 },
+    IL: { name: 'Millennium Park, Chicago', lat: 41.8827, lng: -87.6233 },
+    DC: { name: 'the National Mall, Washington', lat: 38.8895, lng: -77.0353 },
+    TN: { name: 'Bicentennial Capitol Mall, Nashville', lat: 36.171, lng: -86.787 },
+    HI: { name: 'Kapiolani Park, Honolulu', lat: 21.267, lng: -157.818 },
+  };
+  const PLACE_RING = [
+    [0, 0],
+    [0.011, 0.009],
+    [-0.008, 0.015],
+    [0.006, -0.014],
+    [-0.015, -0.007],
+    [0.014, -0.003],
+    [-0.004, 0.018],
+    [0.018, 0.004],
+  ];
+
+  function saleState(row) {
+    const direct = String((row && row.state) || '').trim().toUpperCase();
+    if (/^[A-Z]{2}$/.test(direct)) return direct;
+    const blob = String((row && row.address) || '');
+    const match = blob.match(/\b([A-Z]{2})\b(?=\s+\d{5}\b)/);
+    return match ? match[1] : '';
+  }
+
+  function coordsInUnitedStates(pos) {
+    if (!pos) return false;
+    const lower48 = pos.lat >= 24.4 && pos.lat <= 49.5 && pos.lng >= -125 && pos.lng <= -66.5;
+    const alaska = pos.lat >= 51 && pos.lat <= 71.5 && pos.lng >= -170 && pos.lng <= -129;
+    const hawaii = pos.lat >= 18.8 && pos.lat <= 22.3 && pos.lng >= -160.3 && pos.lng <= -154.7;
+    return lower48 || alaska || hawaii;
+  }
+
+  function placeSampleSales(rows) {
+    const list = Array.isArray(rows) ? rows : [];
+    return list.map(function (row, index) {
+      if (coordsInUnitedStates(salePos(row))) return row;
+      const place = PUBLIC_PLACES[saleState(row)] || PUBLIC_PLACES.CA;
+      const off = PLACE_RING[index % PLACE_RING.length];
+      return Object.assign({}, row, {
+        latitude: place.lat + off[0],
+        longitude: place.lng + off[1],
+        placedIn: place.name,
+      });
+    });
+  }
+
+  function salePos(row) {
+    const lat = Number(row && row.latitude);
+    const lng = Number(row && row.longitude);
+    if (!Number.isFinite(lat) || !Number.isFinite(lng)) return null;
+    if (Math.abs(lat) > 90 || Math.abs(lng) > 180) return null;
+    return { lat: lat, lng: lng };
+  }
+
+  function saleColor(row, min, max) {
+    if (row && row.role === 'SubjectProperty') return '#1d4e89';
+    const value = row && row.salePrice != null ? row.salePrice : min;
+    return priceColor(value, min, max);
+  }
+
+  function focusSale(index, fromList) {
+    const items = els.salesList ? els.salesList.querySelectorAll('.ead-sale') : [];
+    items.forEach(function (el, i) {
+      const on = i === index;
+      el.classList.toggle('is-active', on);
+      const btn = el.querySelector('.ead-sale-btn');
+      if (btn) btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    const entry = saleEntries[index];
+    if (!entry) return;
+    entry.open();
+    if (fromList && entry.map && entry.pos) {
+      entry.map.panTo(entry.pos);
+      const zoom = entry.map.getZoom();
+      if (zoom != null && zoom < 12) entry.map.setZoom(14);
+    }
+  }
+
   function renderSales(sales) {
-    const rows = (Array.isArray(sales) ? sales : []).filter(function (row) {
-      return row && row.latitude != null && row.longitude != null;
+    const placedRows = placeSampleSales(sales);
+    const placedName = (placedRows.find(function (row) {
+      return row.placedIn;
+    }) || {}).placedIn;
+    const placeNote = document.getElementById('eadSalesPlace');
+    if (placeNote) {
+      placeNote.hidden = !placedName;
+      placeNote.textContent = placedName
+        ? 'This sample address is not a real place. Pins are set around ' + placedName + '.'
+        : '';
+    }
+    const rows = placedRows.filter(function (row) {
+      return salePos(row);
     });
     if (els.salesEmpty) els.salesEmpty.hidden = rows.length > 0;
+    if (els.salesLayout) els.salesLayout.hidden = rows.length === 0;
+    saleEntries = [];
     const priced = rows.filter(function (row) {
       return row.salePrice != null;
     });
@@ -723,116 +832,286 @@
     }, priced.length ? priced[0].salePrice : 0);
     if (els.salesList) {
       els.salesList.innerHTML = rows
-        .map(function (row) {
+        .map(function (row, index) {
           const subject = row.role === 'SubjectProperty';
-          const price = subject ? '' : money(row.salePrice);
-          const adj = row.adjustedPrice != null ? ' · adjusted ' + money(row.adjustedPrice) : '';
-          const color = subject ? '#1d4e89' : priceColor(row.salePrice || min, min, max);
+          const color = saleColor(row, min, max);
+          const price =
+            row.salePrice != null
+              ? money(row.salePrice)
+              : row.adjustedPrice != null
+                ? money(row.adjustedPrice)
+                : '—';
+          const adj = row.adjustedPrice != null ? 'Adjusted ' + money(row.adjustedPrice) : '';
           return (
-            '<li><span class="ead-swatch" style="background:' +
+            '<li class="ead-sale' +
+            (subject ? ' is-subject' : '') +
+            '">' +
+            '<button type="button" class="ead-sale-btn" data-sale-index="' +
+            index +
+            '" aria-pressed="false">' +
+            '<span class="ead-swatch" style="background:' +
             color +
-            '"></span><div><strong>' +
+            '" aria-hidden="true"></span>' +
+            '<span class="ead-sale-copy">' +
+            '<span class="ead-sale-top"><span>' +
             esc(row.label || row.role) +
-            '</strong><span class="d-block">' +
+            '</span><span class="ead-sale-price">' +
+            esc(price) +
+            '</span></span>' +
+            '<span class="ead-sale-address">' +
             esc(row.address || '') +
-            '</span><span class="d-block">' +
-            esc((price || 'Subject') + adj) +
-            '</span></div></li>'
+            '</span>' +
+            (adj ? '<span class="ead-sale-adj">' + esc(adj) + '</span>' : '') +
+            '</span></button></li>'
           );
         })
         .join('');
+      els.salesList.querySelectorAll('.ead-sale-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          focusSale(Number(btn.getAttribute('data-sale-index')), true);
+        });
+      });
     }
     if (els.salesLegend) {
-      if (!priced.length) {
+      if (!rows.length) {
         els.salesLegend.hidden = true;
-      } else {
+        els.salesLegend.innerHTML = '';
+      } else if (!priced.length) {
         els.salesLegend.hidden = false;
         els.salesLegend.innerHTML =
-          '<span>' +
+          '<span class="ead-sales-key"><span class="ead-sales-key-dot" aria-hidden="true"></span>Subject</span>';
+      } else {
+        const flat = min === max;
+        const scaleStyle = flat ? ' style="background:' + priceColor(min, min, max) + '"' : '';
+        els.salesLegend.hidden = false;
+        els.salesLegend.innerHTML =
+          '<span class="ead-sales-key"><span class="ead-sales-key-dot" aria-hidden="true"></span>Subject</span>' +
+          '<span class="ead-sales-range">' +
+          '<span class="ead-sales-end"><small>Low</small>' +
           esc(money(min)) +
-          '</span><span class="ead-sales-scale" aria-hidden="true"></span><span>' +
+          '</span>' +
+          '<span class="ead-sales-scale"' +
+          scaleStyle +
+          ' role="img" aria-label="Sale price from low ' +
+          esc(money(min)) +
+          ' to high ' +
           esc(money(max)) +
-          '</span>';
+          '"></span>' +
+          '<span class="ead-sales-end"><small>High</small>' +
+          esc(money(max)) +
+          '</span></span>';
       }
     }
     paintSalesMap(rows, min, max);
   }
 
+  function showMapFallback(message) {
+    if (!els.salesMap) return;
+    els.salesMap.classList.add('is-fallback');
+    els.salesMap.innerHTML =
+      '<p class="ead-sales-fallback"><strong>Map unavailable</strong>' + esc(message) + '</p>';
+  }
+
+  function frameSalesBounds(map, bounds, count) {
+    if (count < 2) {
+      map.setCenter(bounds.getCenter());
+      map.setZoom(15);
+      return;
+    }
+    const ne = bounds.getNorthEast();
+    const sw = bounds.getSouthWest();
+    const latSpan = Math.abs(ne.lat() - sw.lat());
+    const lngSpan = Math.abs(ne.lng() - sw.lng());
+    if (latSpan < 0.002 && lngSpan < 0.002) {
+      map.setCenter(bounds.getCenter());
+      map.setZoom(15);
+      return;
+    }
+    try {
+      map.fitBounds(bounds, 64);
+    } catch (err) {
+      map.fitBounds(bounds);
+    }
+  }
+
+  function refitIfWorld(map, bounds, count) {
+    if (!els.salesMap || !map) return;
+    const rect = els.salesMap.getBoundingClientRect();
+    if (rect.height < 80 || rect.width < 80) return;
+    const zoom = typeof map.getZoom === 'function' ? map.getZoom() : null;
+    if (zoom != null && zoom >= 5) return;
+    const ne = bounds.getNorthEast();
+    const sw = bounds.getSouthWest();
+    const latSpan = Math.abs(ne.lat() - sw.lat());
+    const lngSpan = Math.abs(ne.lng() - sw.lng());
+    if (latSpan > 20 || lngSpan > 20) return;
+    if (window.google.maps.event) window.google.maps.event.trigger(map, 'resize');
+    frameSalesBounds(map, bounds, count);
+    const again = typeof map.getZoom === 'function' ? map.getZoom() : null;
+    if (again != null && again < 5) {
+      map.setCenter(bounds.getCenter());
+      map.setZoom(latSpan < 0.25 && lngSpan < 0.25 ? 13 : 10);
+    }
+  }
+
+  function watchSalesMapSize() {
+    if (!els.salesMap || els.salesMap.dataset.eadObserved || !window.ResizeObserver) return;
+    els.salesMap.dataset.eadObserved = '1';
+    const observer = new ResizeObserver(function () {
+      if (salesMap && window.google && window.google.maps && window.google.maps.event) {
+        window.google.maps.event.trigger(salesMap, 'resize');
+      }
+    });
+    observer.observe(els.salesMap);
+  }
+
   async function paintSalesMap(rows, min, max) {
+    const token = ++salesPaintToken;
+    salesMap = null;
+    saleEntries = [];
     if (!els.salesMap) return;
     els.salesMap.innerHTML = '';
     els.salesMap.classList.remove('is-fallback');
     if (!rows.length) return;
-    function showMapFallback(message) {
-      els.salesMap.classList.add('is-fallback');
-      els.salesMap.textContent = message;
-    }
+    watchSalesMapSize();
     if (typeof window.laneFamilyLoadGoogleMaps !== 'function') {
-      showMapFallback('Map loader is not on this page. The colored sale list is the choropleth.');
+      showMapFallback('The map loader is not on this page. The colored list still has every sale and adjusted price.');
       return;
     }
-    const ok = await window.laneFamilyLoadGoogleMaps();
+    els.salesMap.classList.add('is-fallback');
+    els.salesMap.innerHTML =
+      '<p class="ead-sales-fallback"><strong>Loading map</strong>Framing the subject and comps.</p>';
+    let ok = false;
+    try {
+      ok = await window.laneFamilyLoadGoogleMaps();
+    } catch (err) {
+      ok = false;
+    }
+    if (token !== salesPaintToken) return;
     if (!ok || !window.google || !window.google.maps) {
-      showMapFallback('Map unavailable. Pins would sit on the list — each swatch is the sale price.');
+      const reason = window.__laneGoogleMapsUnavailableReason;
+      showMapFallback(
+        reason ||
+          'Google Maps did not load. The colored list still has every sale and adjusted price.'
+      );
       return;
     }
     const markersApi = window.googleAdvancedMarkers;
+    if (window.google.maps.importLibrary) {
+      await window.google.maps.importLibrary('maps');
+    }
     if (markersApi && typeof markersApi.ensureMarkerLibrary === 'function') {
       await markersApi.ensureMarkerLibrary();
     }
+    if (token !== salesPaintToken) return;
+    els.salesMap.classList.remove('is-fallback');
+    els.salesMap.innerHTML = '';
+    if (els.salesMap.scrollIntoView) els.salesMap.scrollIntoView({ block: 'center', inline: 'nearest' });
     const map = new window.google.maps.Map(els.salesMap, {
       mapId: (markersApi && markersApi.DEFAULT_MAP_ID) || 'DEMO_MAP_ID',
-      center: { lat: rows[0].latitude, lng: rows[0].longitude },
+      center: salePos(rows[0]),
       zoom: 13,
       streetViewControl: false,
       mapTypeControl: false,
+      fullscreenControl: false,
+      clickableIcons: false,
+      gestureHandling: 'greedy',
     });
+    salesMap = map;
+    els.salesMap.style.height = '';
     const bounds = new window.google.maps.LatLngBounds();
-    rows.forEach(function (row) {
-      const pos = { lat: row.latitude, lng: row.longitude };
+    const info = new window.google.maps.InfoWindow();
+    rows.forEach(function (row, index) {
+      const pos = salePos(row);
+      if (!pos) return;
       bounds.extend(pos);
       const subject = row.role === 'SubjectProperty';
-      const color = subject ? '#1d4e89' : priceColor(row.salePrice || min, min, max);
+      const color = saleColor(row, min, max);
       const label = subject ? 'S' : String(row.ordinal || '');
       const content =
         markersApi && markersApi.createPinContent
-          ? markersApi.createPinContent({ color: color, label: label })
+          ? markersApi.createPinContent({ color: color, label: label, size: subject ? 44 : 32 })
           : null;
-      const marker =
-        markersApi && markersApi.createMapMarker
-          ? markersApi.createMapMarker({ map: map, position: pos, title: row.label, content: content })
-          : new window.google.maps.Marker({ map: map, position: pos, title: row.label });
-      const info = new window.google.maps.InfoWindow({
-        content:
-          '<strong>' +
-          esc(row.label || '') +
-          '</strong><br>' +
-          esc(row.address || '') +
-          (row.salePrice != null ? '<br>' + esc(money(row.salePrice)) : ''),
-      });
+      if (subject && content) {
+        content.style.filter =
+          'drop-shadow(0 0 1px #fff) drop-shadow(0 0 2px #fff) drop-shadow(0 2px 4px rgba(15,23,42,0.45))';
+      }
+      const title = row.label || row.address || 'Sale';
+      const markerOpts = {
+        map: map,
+        position: pos,
+        title: title,
+        content: content,
+        zIndex: subject ? 20 : 1,
+      };
+      let marker = null;
+      if (markersApi && markersApi.createMapMarker) {
+        marker = markersApi.createMapMarker(markerOpts);
+      } else if (window.google.maps.marker && window.google.maps.marker.AdvancedMarkerElement) {
+        marker = new window.google.maps.marker.AdvancedMarkerElement(markerOpts);
+      } else {
+        marker = new window.google.maps.Marker({
+          map: map,
+          position: pos,
+          title: title,
+          zIndex: markerOpts.zIndex,
+        });
+      }
+      const html =
+        '<div style="font:13px/1.4 system-ui,sans-serif;color:#1c1b19;max-width:240px"><strong>' +
+        esc(row.label || '') +
+        '</strong>' +
+        (row.address ? '<div>' + esc(row.address) + '</div>' : '') +
+        (row.salePrice != null ? '<div>Sale ' + esc(money(row.salePrice)) + '</div>' : '') +
+        (row.adjustedPrice != null ? '<div>Adjusted ' + esc(money(row.adjustedPrice)) + '</div>' : '') +
+        '</div>';
       const openInfo = function () {
+        info.setContent(html);
         if (markersApi && markersApi.openMapInfoWindow) {
           markersApi.openMapInfoWindow(info, map, marker);
         } else {
           info.open({ map: map, anchor: marker });
         }
       };
-      if (markersApi && markersApi.onMapMarkerClick) markersApi.onMapMarkerClick(marker, openInfo);
-      else marker.addListener('click', openInfo);
+      saleEntries[index] = { map: map, marker: marker, pos: pos, open: openInfo };
+      const onPin = function () {
+        focusSale(index, false);
+      };
+      if (markersApi && markersApi.onMapMarkerClick) markersApi.onMapMarkerClick(marker, onPin);
+      else if (marker && marker.addListener) marker.addListener('click', onPin);
+      else if (marker && marker.addEventListener) marker.addEventListener('gmp-click', onPin);
     });
-    if (rows.length === 1) {
-      map.setCenter(bounds.getCenter());
-      map.setZoom(15);
-    } else {
-      map.fitBounds(bounds, 48);
+    frameSalesBounds(map, bounds, rows.length);
+    if (window.google.maps.event && window.google.maps.event.addListenerOnce) {
+      window.google.maps.event.addListenerOnce(map, 'idle', function () {
+        if (token !== salesPaintToken) return;
+        refitIfWorld(map, bounds, rows.length);
+      });
     }
+    window.setTimeout(function () {
+      if (token !== salesPaintToken) return;
+      refitIfWorld(map, bounds, rows.length);
+    }, 350);
+    window.setTimeout(function () {
+      if (token !== salesPaintToken || !els.salesMap || !map) return;
+      if (window.google.maps.event) window.google.maps.event.trigger(map, 'resize');
+      frameSalesBounds(map, bounds, rows.length);
+      const rendering = map.getRenderingType && map.getRenderingType();
+      const connected = !!els.salesMap.querySelector('gmp-advanced-marker, .gam-pin');
+      const styled = !!els.salesMap.querySelector('.gm-style');
+      if (!connected && !styled && rendering === 'UNINITIALIZED') {
+        showMapFallback(
+          'Google Maps did not finish drawing pins. The colored list still has every sale and adjusted price.'
+        );
+      }
+    }, 4000);
   }
 
   function appendExpert(role, text) {
     if (!els.expertLog) return;
     const item = document.createElement('p');
     item.className = role === 'user' ? 'ead-expert-user' : 'ead-expert-desk';
-    item.textContent = (role === 'user' ? 'You: ' : 'Dave: ') + text;
+    item.textContent = (role === 'user' ? 'You: ' : 'Desk: ') + text;
     els.expertLog.appendChild(item);
     els.expertLog.scrollTop = els.expertLog.scrollHeight;
   }
@@ -869,18 +1148,26 @@
     }
   }
 
-  function renderSkillList(title, skills) {
+  function renderSkillList(title, skills, modifier) {
     if (!skills || !skills.length) return '';
     return (
-      '<div><h3>' +
+      '<section class="ead-skill-col ' +
+      (modifier || '') +
+      '"><h3>' +
       esc(title) +
       '</h3><ul>' +
       skills
         .map(function (skill) {
-          return '<li><strong>' + esc(skill.title) + '</strong> ' + esc(skill.detail) + '</li>';
+          return (
+            '<li class="ead-skill"><span class="ead-skill-title">' +
+            esc(skill.title) +
+            '</span><span class="ead-skill-detail">' +
+            esc(skill.detail) +
+            '</span></li>'
+          );
         })
         .join('') +
-      '</ul></div>'
+      '</ul></section>'
     );
   }
 
@@ -888,8 +1175,8 @@
     const host = document.getElementById('eadExpertSkills');
     if (!host || !data) return;
     host.innerHTML =
-      renderSkillList('Appraisal', data.appraisalSkills) +
-      renderSkillList('Underwriting', data.underwritingSkills);
+      renderSkillList('Appraisal', data.appraisalSkills, 'is-appraisal') +
+      renderSkillList('Underwriting', data.underwritingSkills, 'is-uw');
   }
 
   let leviFace = {
@@ -1059,10 +1346,102 @@
     }
   }
 
+  let currentSessionId = null;
+
+  function setFileStatus(message) {
+    if (els.fileStatus) els.fileStatus.textContent = message || '';
+  }
+
+  function renderFolderList(files) {
+    if (!els.folderList) return;
+    const rows = files || [];
+    if (!rows.length) {
+      els.folderList.hidden = true;
+      els.folderList.innerHTML = '';
+      return;
+    }
+    els.folderList.hidden = false;
+    els.folderList.innerHTML = rows
+      .map(function (file) {
+        return (
+          '<li><a href="' +
+          esc(file.downloadUrl) +
+          '">' +
+          esc(file.name) +
+          '</a> <span class="ead-hint">' +
+          esc(Math.max(1, Math.round((file.bytes || 0) / 1024)) + ' KB') +
+          '</span></li>'
+        );
+      })
+      .join('');
+  }
+
+  async function loadFolderList() {
+    try {
+      const res = await fetch('/api/ead/folder', { credentials: 'same-origin' });
+      if (res.status === 401) return;
+      const data = await res.json();
+      if (data && data.success) renderFolderList(data.files);
+    } catch (_) {
+      /* folder list is optional until a PDF is filed */
+    }
+  }
+
+  async function fileToEncompass() {
+    if (!currentSessionId) {
+      setFileStatus('Parse a package with a PDF first.');
+      return;
+    }
+    const loanNumber = els.loanNumber ? els.loanNumber.value.trim() : '';
+    if (!loanNumber) {
+      setFileStatus('Enter the Encompass loan number.');
+      return;
+    }
+    if (els.fileBtn) els.fileBtn.disabled = true;
+    setFileStatus('Saving the PDF to the folder and filing it to Encompass…');
+    try {
+      const res = await fetch('/api/ead/file', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ sessionId: currentSessionId, loanNumber: loanNumber }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        setFileStatus(data.error || 'Filing failed.');
+        return;
+      }
+      const enc = data.encompass || {};
+      const folderName = data.folder && data.folder.name ? data.folder.name : 'the desk folder';
+      if (enc.filed) {
+        setFileStatus(
+          'PDF saved as ' +
+            folderName +
+            ' and filed to Encompass loan ' +
+            (enc.loanId || loanNumber) +
+            (enc.documentId ? ' in the Appraisal folder.' : ' in the eFolder.') +
+            (enc.documentWarning ? ' ' + enc.documentWarning : '')
+        );
+      } else {
+        setFileStatus('PDF saved as ' + folderName + '. Encompass did not take the file: ' + (enc.error || 'unknown error'));
+      }
+      await loadFolderList();
+    } catch (err) {
+      setFileStatus(err && err.message ? err.message : 'Filing failed.');
+    } finally {
+      if (els.fileBtn) els.fileBtn.disabled = false;
+    }
+  }
+
+  function bindFile() {
+    if (els.fileBtn) els.fileBtn.addEventListener('click', fileToEncompass);
+  }
+
   loadMeta();
   loadSampleCatalog();
   bindDrop();
   bindSamples();
   bindExpert();
   bindLevi();
+  bindFile();
 })();

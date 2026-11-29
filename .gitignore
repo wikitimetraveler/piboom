@@ -119,6 +119,10 @@ data/encompass-conditions/
 # Planetarium catalog build cache
 data/planetarium/.cache/
 
+# Filed UAD PDFs (borrower PII). The desk folder stays; the PDFs do not.
+data/ead-folder/*
+!data/ead-folder/.gitkeep
+
 # GSE Appendix D-1 appraisal sample ZIPs (copyrighted; fetch per docs/EAD.md)
 fixtures/ead/appendix-d-1/*
 !fixtures/ead/appendix-d-1/.gitkeep

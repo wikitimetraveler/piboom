@@ -4,10 +4,12 @@
 import {
   FINANCE_SESSION_COOKIE,
   FINANCE_SESSION_VALUE,
+  eadPathNeedsSession,
   financePathNeedsSession,
   financeSessionClearCookieHeader,
   financeSessionSetCookieHeader,
   hasFinanceSession,
+  pagePathNeedsSession,
   readCookieHeader,
 } from '../../lib/finance-session.js';
 
@@ -55,6 +57,16 @@ describe('finance-session', () => {
     expect(financePathNeedsSession('/finance/assets/geo/counties/CA.geojson')).toBe(false);
     expect(financePathNeedsSession('/finance/assets/video/unified-disasters-reel.mp4')).toBe(false);
     expect(financePathNeedsSession('/finance/js/disasters-unified/geo-data.js')).toBe(false);
+  });
+
+  test('ead HTML is password gated and static assets are not', () => {
+    expect(eadPathNeedsSession('/ead')).toBe(true);
+    expect(eadPathNeedsSession('/ead/')).toBe(true);
+    expect(eadPathNeedsSession('/ead/index.html')).toBe(true);
+    expect(eadPathNeedsSession('/ead/js/ead.js')).toBe(false);
+    expect(pagePathNeedsSession('/ead/')).toBe(true);
+    expect(pagePathNeedsSession('/finance/encompass-hub.html')).toBe(true);
+    expect(pagePathNeedsSession('/finance/calc-engine-webgpu.html')).toBe(false);
   });
 
   test('financePathNeedsSession gates Worksheets hub, calculators, and Encompass HTML', () => {

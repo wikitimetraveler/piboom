@@ -115,23 +115,23 @@
           <div id="eadPhotos" class="ead-photos" hidden></div>
         </section>
 
-        <section class="ead-panel mt-4" aria-labelledby="eadSalesHeading">
+        <section class="ead-panel ead-panel-sales" aria-labelledby="eadSalesHeading">
           <div class="ead-panel-head">
-            <h2 id="eadSalesHeading"><i class="bi-map me-2"></i>Sales choropleth</h2>
-            <span class="ead-panel-meta">Subject and comps colored by sale price</span>
+            <h2 id="eadSalesHeading"><i class="bi-map" aria-hidden="true"></i>Sales choropleth</h2>
+            <span class="ead-panel-meta">Navy subject. Comps run gold to green by sale price.</span>
           </div>
+          <p id="eadSalesPlace" class="ead-sales-place" hidden></p>
           <div id="eadSalesLegend" class="ead-sales-legend" hidden></div>
-          <div class="ead-sales-layout">
+          <div class="ead-sales-layout" id="eadSalesLayout">
             <div id="eadSalesMap" class="ead-sales-map" role="region" aria-label="Comparable sales map"></div>
-            <ul id="eadSalesList" class="ead-sales-list"></ul>
+            <ul id="eadSalesList" class="ead-sales-list" aria-label="Subject and comparable sales"></ul>
           </div>
           <p id="eadSalesEmpty" class="ead-empty">No subject or comparable coordinates in this package.</p>
         </section>
 
-        <section class="ead-panel mt-4" aria-labelledby="eadExpertHeading">
+        <section class="ead-panel ead-panel-expert" aria-labelledby="eadExpertHeading">
           <div class="ead-panel-head">
-            <h2 id="eadExpertHeading">Dave</h2>
-            <span class="ead-panel-meta">Appraisal and underwriting reviewer</span>
+            <h2 id="eadExpertHeading"><i class="bi-person-badge" aria-hidden="true"></i>Appraisal and underwriting reviewer</h2>
           </div>
           <div class="ead-expert-layout">
             <aside class="ead-levi" aria-label="Dave">
@@ -156,10 +156,28 @@
           <form id="eadExpertForm" class="ead-expert-form">
             <label class="visually-hidden" for="eadExpertInput">Ask the desk expert</label>
             <textarea id="eadExpertInput" rows="2" placeholder="Ask about photo coverage, comps, or what underwriting still needs…"></textarea>
-            <button type="submit" class="btn btn-primary" id="eadExpertSend">Ask Dave</button>
+            <button type="submit" class="btn btn-primary" id="eadExpertSend">Ask</button>
           </form>
             </div>
           </div>
+        </section>
+
+        <section class="ead-panel ead-panel-file" aria-labelledby="eadFileHeading">
+          <div class="ead-panel-head">
+            <h2 id="eadFileHeading"><i class="bi-folder2-open" aria-hidden="true"></i>Encompass eFolder</h2>
+          </div>
+          <p class="ead-hint">
+            The URAR PDF is copied into the desk folder and uploaded to the loan’s Appraisal document. Sign-in is required.
+          </p>
+          <div class="d-flex flex-wrap gap-2 align-items-end">
+            <div class="flex-grow-1">
+              <label for="eadLoanNumber" class="ead-field-label">Loan number or loan id</label>
+              <input id="eadLoanNumber" class="form-control" type="text" autocomplete="off" placeholder="Loan number" />
+            </div>
+            <button type="button" class="btn btn-primary" id="eadFileBtn">File PDF to Encompass</button>
+          </div>
+          <p id="eadFileStatus" class="ead-hint" role="status"></p>
+          <ul id="eadFolderList" class="ead-findings" hidden></ul>
         </section>
 
         <section class="ead-panel ead-panel-pdf" aria-labelledby="eadPdfHeading">
@@ -178,6 +196,7 @@
     <script src="/shared/js/heygen-live-tile.js" defer></script>
     <script src="/family/js/lane-family-google-maps.js" defer></script>
     <script src="/shared/google-advanced-markers.js" defer></script>
+    <script src="/shared/finance-auth-guard.js"></script>
     <script src="/ead/js/ead.js" defer></script>
   </body>
 </html>

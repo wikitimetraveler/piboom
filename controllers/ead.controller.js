@@ -16,6 +16,22 @@ import {
   APPRAISAL_SKILLS,
   UNDERWRITING_SKILLS,
 } from '../services/ead-assistant.service.js';
+import { hasFinanceSession } from '../lib/finance-session.js';
+import {
+  fileEadAppraisalPdf,
+  listEadFolder,
+  readEadFolderFile,
+} from '../services/ead-encompass.service.js';
+
+function requireEadLogin(req, res) {
+  if (hasFinanceSession(req)) return true;
+  res.status(401).json({
+    success: false,
+    error: 'Sign in before filing an appraisal to Encompass.',
+    code: 'AUTH_REQUIRED',
+  });
+  return false;
+}
 
 export async function parseEadZip(req, res) {
   try {
@@ -120,6 +136,55 @@ export async function chatEadExpertHandler(req, res) {
       success: false,
       error: err.message || 'Expert chat failed',
       code: err.code || 'CHAT_FAILED',
+    });
+  }
+}
+
+export async function listEadFolderHandler(req, res) {
+  if (!requireEadLogin(req, res)) return undefined;
+  try {
+    const files = await listEadFolder();
+    return res.json({ success: true, files });
+  } catch (err) {
+    return res.status(500).json({
+      success: false,
+      error: err.message || 'Failed to list the appraisal folder',
+    });
+  }
+}
+
+export async function downloadEadFolderFile(req, res) {
+  if (!requireEadLogin(req, res)) return undefined;
+  try {
+    const file = await readEadFolderFile(req.params.name);
+    if (!file) {
+      return res.status(404).json({ success: false, error: 'That PDF is not in the appraisal folder.' });
+    }
+    res.setHeader('Content-Type', file.contentType);
+    res.setHeader('Content-Disposition', `attachment; filename="${file.fileName}"`);
+    return res.send(file.buffer);
+  } catch (err) {
+    return res.status(500).json({
+      success: false,
+      error: err.message || 'Failed to download the folder PDF',
+    });
+  }
+}
+
+export async function fileEadToEncompassHandler(req, res) {
+  if (!requireEadLogin(req, res)) return undefined;
+  try {
+    const result = await fileEadAppraisalPdf({
+      sessionId: req.body?.sessionId,
+      loanRef: req.body?.loanNumber || req.body?.loanId,
+    });
+    return res.json({ success: true, ...result });
+  } catch (err) {
+    const status = err.statusCode || 500;
+    return res.status(status).json({
+      success: false,
+      error: err.message || 'Failed to file the appraisal',
+      code: err.code || 'FILE_FAILED',
     });
   }
 }

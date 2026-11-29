@@ -608,7 +608,12 @@ async function writeSessionAssets({ pdf, images, matched }) {
     assets.push({ name: safeName, kind: 'image' });
   }
 
-  sessions.set(sessionId, { dir, createdAt: Date.now(), assets: new Set(assets.map((a) => a.name)) });
+  sessions.set(sessionId, {
+    dir,
+    createdAt: Date.now(),
+    assets: new Set(assets.map((a) => a.name)),
+    pdfName: pdfAsset ? pdfAsset.name : null,
+  });
 
   return { sessionId, pdfAsset, imageAssets };
 }
@@ -812,6 +817,13 @@ export async function parseEadAppraisalZip(buffer, opts = {}) {
  * @param {string} name
  * @returns {Promise<{ buffer: Buffer, contentType: string, fileName: string } | null>}
  */
+export async function getEadSessionPdf(sessionId) {
+  await purgeExpiredSessions();
+  const meta = sessions.get(sessionId);
+  if (!meta || !meta.pdfName) return null;
+  return getEadSessionAsset(sessionId, meta.pdfName);
+}
+
 export async function getEadSessionAsset(sessionId, name) {
   await purgeExpiredSessions();
   const meta = sessions.get(sessionId);

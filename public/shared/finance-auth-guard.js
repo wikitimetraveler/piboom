@@ -21,11 +21,14 @@
   ]);
 
   const financePath = window.location.pathname.toLowerCase();
-  if (!financePath.startsWith(FINANCE_PATH_PREFIX) && financePath !== '/finance') {
+  const isEadPage =
+    financePath === '/ead' || financePath === '/ead/' || financePath === '/ead/index.html';
+  const isFinancePage = financePath.startsWith(FINANCE_PATH_PREFIX) || financePath === '/finance';
+  if (!isEadPage && !isFinancePage) {
     return;
   }
 
-  if (PUBLIC_FINANCE_PAGES.has(financePath)) {
+  if (!isEadPage && PUBLIC_FINANCE_PAGES.has(financePath)) {
     return;
   }
 

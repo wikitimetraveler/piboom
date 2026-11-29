@@ -1,6 +1,6 @@
 # FHA EAD 3.6 appraisal packages
 
-DevConnect Labs can ingest a UAD 3.6 appraisal ZIP the way the FHA Electronic Appraisal Delivery (EAD) portal expects it: one MISMO 3.6 XML, one URAR PDF, and an images folder. The `/ead/` app parses and validates locally. It does not submit to HUD’s EAD portal.
+DevConnect Labs can ingest a UAD 3.6 appraisal ZIP the way the FHA Electronic Appraisal Delivery (EAD) portal expects it: one MISMO 3.6 XML, one URAR PDF, and an images folder. The `/ead/` app parses and validates locally. It does not submit to HUD’s EAD portal. A signed-in user can file the URAR PDF onto an Encompass loan (eFolder Appraisal document) and keep a copy in `data/ead-folder/`.
 
 ## Package shape (HUD)
 
@@ -50,9 +50,11 @@ Current GSE samples are often labeled v1.2–v1.4 and validate against subschema
 | Parse | `POST /api/ead/parse` — multipart field `file` (`.zip`, ≤ 60 MB) |
 | Samples | `GET /api/ead/samples` · `POST /api/ead/samples/:id/parse` — local Appendix D-1 scenarios |
 | Assets | `GET /api/ead/assets/:sessionId/:name` — short-lived PDF/image from the last parse |
-| Service | `services/ead-appraisal.service.js` |
+| File | `POST /api/ead/file` — finance session required. Body `{ sessionId, loanNumber }`. Copies the PDF into `data/ead-folder/` and uploads it to that loan’s Encompass eFolder |
+| Folder | `GET /api/ead/folder` and `GET /api/ead/folder/:name` — list and download the copies that live in the desk folder. Finance session required |
+| Service | `services/ead-appraisal.service.js`, `services/ead-encompass.service.js` |
 
-Uploads stay in OS temp under a session id. Real appraisal packages can contain borrower PII — nothing is written under `data/`.
+The page `/ead/` uses the same password gate as Worksheets (`dc_finance_session`). Parse uploads stay in OS temp under a session id. Filed PDFs live in `data/ead-folder/` (gitignored; they can contain borrower PII). Encompass filing uses the existing OAuth client in `services/encompass-auth.service.js`.
 
 ## Local scenario dropdown
 
