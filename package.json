@@ -101,6 +101,9 @@
     "build:ski-lidar": "node scripts/tools/build-ski-lidar.mjs",
     "dev:ski": "npm run dev --prefix apps/ski",
     "build:ski": "npm run build --prefix apps/ski",
+    "dev:cameras": "npm run dev --prefix apps/cameras",
+    "build:cameras": "npm run build --prefix apps/cameras",
+    "build:alpr-cameras": "node scripts/tools/build-alpr-cameras.mjs",
     "dev:disaster-policy": "npm run dev --prefix apps/disaster-policy",
     "build:disaster-policy": "npm run build --prefix apps/disaster-policy"
   },
@@ -148,7 +151,7 @@
     "typescript": "^5.3.3"
   },
   "engines": {
-    "node": ">=18.0.0"
+    "node": ">=20.0.0"
   },
   "overrides": {
     "protobufjs": ">=7.2.5",

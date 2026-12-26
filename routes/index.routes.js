@@ -57,6 +57,7 @@ import musicGraphRoutes from './music-graph.routes.js';
 import heygenRoutes from './heygen.routes.js';
 import heygenAssistantRoutes from './heygen-assistant.routes.js';
 import donutsRoutes from './donuts.routes.js';
+import laundryRoutes from './laundry.routes.js';
 import jordanRoutes from './jordan.routes.js';
 import syriaRoutes from './syria.routes.js';
 import holyLandRoutes from './holy-land.routes.js';
@@ -76,6 +77,7 @@ import skiRoutes from './ski.routes.js';
 import wolfmanLivekitRoutes from './wolfman-livekit.routes.js';
 import corgiRoutes from './corgi.routes.js';
 import eadRoutes from './ead.routes.js';
+import alprCamerasRoutes from './alpr-cameras.routes.js';
 
 export default function buildRoutes(io) {
   const api = Router();
@@ -134,6 +136,7 @@ export default function buildRoutes(io) {
   api.use('/heygen', heygenRoutes);
   api.use('/heygen-assistant', heygenAssistantRoutes);
   api.use('/donuts', donutsRoutes);
+  api.use('/laundry', laundryRoutes);
   api.use('/jordan', jordanRoutes);
   api.use('/syria', syriaRoutes);
   api.use('/holy-land', holyLandRoutes);
@@ -153,6 +156,7 @@ export default function buildRoutes(io) {
   api.use('/wolfman', wolfmanLivekitRoutes);
   api.use('/corgi', corgiRoutes);
   api.use('/ead', eadRoutes);
+  api.use('/alpr-cameras', alprCamerasRoutes);
   api.use('/', musicHistoryRoutes); // Music history and concert finder
   return api;
 }

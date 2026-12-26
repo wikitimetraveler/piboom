@@ -4,7 +4,7 @@
  */
 import express, { Router } from 'express';
 import multer from 'multer';
-import { hasFinanceSession } from '../lib/finance-session.js';
+import { hasFinanceWriteSession } from '../lib/finance-session.js';
 import skiTopoService from '../services/ski-topo.service.js';
 import { MAX_PHOTO_BYTES } from '../services/ski-log-media.service.js';
 import store, { SkiLogError } from '../services/ski-log-store.service.js';
@@ -73,7 +73,7 @@ router.post('/trips', async (req, res) => {
     if (!(catalog.destinations || []).some((d) => d.id === resortId)) {
       return res.status(400).json({ error: 'Pick a resort from the list.' });
     }
-    const keep = hasFinanceSession(req);
+    const keep = hasFinanceWriteSession(req);
     res.status(201).json(await store.createTrip({ name, resortId, startDate, displayName, keep }));
     store.maybePurgeExpiredTrips();
   } catch (error) {
@@ -118,7 +118,7 @@ router.get('/trips/:code', withMember, async (req, res) => {
 
 router.post('/trips/:code/keep', withMember, async (req, res) => {
   try {
-    if (!hasFinanceSession(req)) return res.status(403).json({ error: 'Sign in to the site to keep a trip.' });
+    if (!hasFinanceWriteSession(req)) return res.status(403).json({ error: 'Sign in to the site to keep a trip.' });
     res.json({ trip: await store.setTripKeep(req.skiTrip.code, req.body?.keep !== false) });
   } catch (error) {
     fail(res, error);

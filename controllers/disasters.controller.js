@@ -14,6 +14,7 @@ import {
   ingestCaFireCameras,
   backfillDisasterGeocodes,
   pruneOldDisasters,
+  getDisasterIngestStatus,
 } from '../services/disasters.service.js';
 import {
   ingestHazardWebcams,
@@ -27,6 +28,8 @@ import { geocodeCountyStateWithCache } from '../services/geocoding-cache.service
 import { geocodeAddressFree } from '../services/free-geocoding.service.js';
 import { refreshDisasterImpactGraphFromCurrentData } from '../services/disaster-impact-graph.service.js';
 import { syncGovernorDeclarationsFromOpenFema } from '../services/governor-declarations.service.js';
+import { getAllLoans } from '../services/loan-pipeline.service.js';
+import { batchAnalyzeRisk } from '../services/disaster-risk.service.js';
 import {
   resolveCamerasNearPoint,
   resolveDisastersNearPoint,
@@ -64,7 +67,7 @@ const US_STATE_ABBR = ['AL','AZ','AR','CA','CO','CT','DE','DC','FL','GA','HI','I
 
 export async function listDisasters(req, res) {
   try {
-    const { state, county, source, event, since, usOnly } = req.query;
+    const { state, county, source, sources, event, since, usOnly } = req.query;
     const pool = getPool();
     if (!pool) throw new Error('Database not initialized');
     const DEFAULT_LIMIT = 1000;
@@ -102,12 +105,22 @@ export async function listDisasters(req, res) {
     clauses.push(sqlExcludeLenderStates({ stateCol: 'state_abbr', fipsCol: 'county_fips' }));
     if (state) { values.push(state); clauses.push(`UPPER(TRIM(state_abbr)) = UPPER($${values.length})`); }
     if (county) { values.push(county); clauses.push(`county_name ILIKE $${values.length}`); values[values.length-1] = `%${county}%`; }
-    if (source) { 
-      // Normalize source to lowercase for case-insensitive matching (FIRMS data stored as 'firms')
-      const normalizedSource = String(source).toLowerCase().trim();
-      values.push(normalizedSource); 
-      clauses.push(`source = $${values.length}`); 
-      console.log(`📊 Source filter: "${source}" → normalized to "${normalizedSource}"`);
+    const rawSourceParam = sources || source;
+    let normalizedSources = [];
+    if (rawSourceParam) {
+      normalizedSources = String(rawSourceParam)
+        .split(',')
+        .map((s) => s.toLowerCase().trim())
+        .filter(Boolean);
+      if (normalizedSources.length === 1) {
+        values.push(normalizedSources[0]);
+        clauses.push(`source = $${values.length}`);
+        console.log(`📊 Source filter: "${rawSourceParam}" → normalized to "${normalizedSources[0]}"`);
+      } else if (normalizedSources.length > 1) {
+        values.push(normalizedSources);
+        clauses.push(`source = ANY($${values.length}::text[])`);
+        console.log(`📊 Batched source filter: [${normalizedSources.join(', ')}]`);
+      }
     }
     if (event) { values.push(event); clauses.push(`event_type = $${values.length}`); }
     if (since) { values.push(since); clauses.push(`start_time >= $${values.length}`); }
@@ -116,10 +129,26 @@ export async function listDisasters(req, res) {
     const countSql = `SELECT COUNT(*)::int AS total FROM disasters ${where}`;
     const countRes = await pool.query(countSql, values);
     const totalCount = countRes.rows[0]?.total || 0;
-    const sql = `SELECT * FROM disasters ${where} ORDER BY start_time DESC LIMIT $${values.length + 1} OFFSET $${values.length + 2}`;
-    const queryValues = values.concat([limit, offset]);
-    console.log('📊 Querying disasters:', sql, 'Values:', queryValues);
-    let rows = (await pool.query(sql, queryValues)).rows;
+    let rows;
+    if (normalizedSources.length > 1 && offset === 0) {
+      // Per-source cap so one high-volume feed (e.g. NWS/FIRMS) does not starve FEMA/USGS/NHC
+      const sql = `
+        SELECT * FROM (
+          SELECT *, ROW_NUMBER() OVER (PARTITION BY source ORDER BY start_time DESC) AS _rn
+          FROM disasters ${where}
+        ) sub
+        WHERE _rn <= $${values.length + 1}
+        ORDER BY start_time DESC
+      `;
+      const queryValues = values.concat([limit]);
+      console.log('📊 Querying batched disasters:', sql.replace(/\s+/g, ' ').trim(), 'Values:', queryValues);
+      rows = (await pool.query(sql, queryValues)).rows.map(({ _rn, ...rest }) => rest);
+    } else {
+      const sql = `SELECT * FROM disasters ${where} ORDER BY start_time DESC LIMIT $${values.length + 1} OFFSET $${values.length + 2}`;
+      const queryValues = values.concat([limit, offset]);
+      console.log('📊 Querying disasters:', sql, 'Values:', queryValues);
+      rows = (await pool.query(sql, queryValues)).rows;
+    }
 
     // Optional: geocode rows missing lat/lng but with county+state
     const doGeocode = req.query.geocode === 'true' || req.query.geocode === '1';
@@ -248,6 +277,26 @@ export async function refreshDisasters(req, res) {
 
     await pruneOldDisasters();
     results.prune = { ok: true };
+
+    // Align UI Pull with scripts/refresh-disasters.js & 6 AM scheduler: refresh loan ops-triage scores
+    if (skipFema !== '1' && skipFema !== 'true') {
+      try {
+        const loans = await getAllLoans();
+        if (Array.isArray(loans) && loans.length > 0) {
+          const loanResults = await batchAnalyzeRisk(loans);
+          const withDeclarations = loanResults.filter((r) => (r.disasterCount || 0) > 0).length;
+          results.loanRisk = { analyzed: loanResults.length, withDeclarations };
+          console.log(`🏠 Loan FEMA ops triage refresh complete: ${loanResults.length} loans (${withDeclarations} with active 90d declarations)`);
+        } else {
+          results.loanRisk = { analyzed: 0, withDeclarations: 0 };
+        }
+      } catch (loanErr) {
+        console.warn('⚠️  Loan ops triage refresh skipped/failed:', loanErr.message);
+        results.loanRisk = { analyzed: 0, error: loanErr.message };
+      }
+    } else {
+      results.loanRisk = { skipped: 'skipped with FEMA' };
+    }
     
     // Camera feed only if explicitly requested (manual review)
     if (includeCameras === 'true' || includeCameras === '1') {
@@ -256,10 +305,28 @@ export async function refreshDisasters(req, res) {
     }
     
     const graph = await refreshDisasterImpactGraphFromCurrentData();
-    res.json({
-      success: true,
-      message: 'Live disaster APIs ingested into Postgres',
-      data: { ...results, graph, pipeline },
+    const enabledSourceKeys = ['fema', 'firms', 'usgs', 'nws', 'nhc'].filter(
+      (k) => results[k] && results[k].skipped !== 'skipped'
+    );
+    const failedSources = enabledSourceKeys
+      .filter((k) => Boolean(results[k]?.error))
+      .map((k) => ({ source: k, error: String(results[k].error) }));
+    const allFailed = enabledSourceKeys.length > 0 && failedSources.length === enabledSourceKeys.length;
+    const hasErrors = failedSources.length > 0;
+    const message = allFailed
+      ? `All disaster source pulls failed (${failedSources.map((f) => f.source.toUpperCase()).join(', ')})`
+      : hasErrors
+        ? `Partial disaster pull: ${failedSources.map((f) => f.source.toUpperCase()).join(', ')} failed`
+        : 'Live disaster APIs ingested into Postgres';
+
+    res.status(allFailed ? 502 : 200).json({
+      success: !allFailed,
+      partial: hasErrors && !allFailed,
+      hasErrors,
+      failedSources,
+      message,
+      ...(allFailed ? { error: message } : {}),
+      data: { ...results, failedSources, hasErrors, graph, pipeline },
     });
   } catch (e) {
     res.status(500).json({ success: false, error: 'Failed to refresh disasters', details: e.message });
@@ -645,17 +712,50 @@ export async function statsDisasters(req, res) {
   try {
     const pool = getPool();
     if (!pool) throw new Error('Database not initialized');
-    const footprintWhere = `WHERE ${sqlExcludeLenderStates({ stateCol: 'state_abbr', fipsCol: 'county_fips' })}`;
+    const windowDays = 90;
+    const sinceIso = new Date(Date.now() - windowDays * 24 * 3600 * 1000).toISOString();
+    const footprintWhere = `WHERE ${sqlExcludeLenderStates({ stateCol: 'state_abbr', fipsCol: 'county_fips' })} AND start_time >= $1`;
     const bySource = await pool.query(
-      `SELECT source, COUNT(*) as count FROM disasters ${footprintWhere} GROUP BY source ORDER BY count DESC`
+      `SELECT source, COUNT(*) as count FROM disasters ${footprintWhere} GROUP BY source ORDER BY count DESC`,
+      [sinceIso]
     );
     const byEvent = await pool.query(
-      `SELECT event_type, COUNT(*) as count FROM disasters ${footprintWhere} GROUP BY event_type ORDER BY count DESC`
+      `SELECT event_type, COUNT(*) as count FROM disasters ${footprintWhere} GROUP BY event_type ORDER BY count DESC`,
+      [sinceIso]
     );
     const byState = await pool.query(
-      `SELECT state_abbr, COUNT(*) as count FROM disasters ${footprintWhere} GROUP BY state_abbr ORDER BY count DESC`
+      `SELECT state_abbr, COUNT(*) as count FROM disasters ${footprintWhere} GROUP BY state_abbr ORDER BY count DESC`,
+      [sinceIso]
     );
-    res.json({ success: true, data: { bySource: bySource.rows, byEvent: byEvent.rows, byState: byState.rows } });
+    const sourceHealth = typeof getDisasterIngestStatus === 'function'
+      ? await getDisasterIngestStatus()
+      : [];
+    const healthBySource = new Map(
+      (sourceHealth || []).map((row) => [String(row.source || '').toLowerCase(), row])
+    );
+    const bySourceWithHealth = bySource.rows.map((row) => {
+      const h = healthBySource.get(String(row.source || '').toLowerCase());
+      return h
+        ? {
+            ...row,
+            last_success_at: h.last_success_at || null,
+            last_attempt_at: h.last_attempt_at || null,
+            last_error: h.last_error || null,
+            last_inserted: h.last_inserted ?? null,
+            last_fetched: h.last_fetched ?? null,
+          }
+        : row;
+    });
+    res.json({
+      success: true,
+      data: {
+        windowDays,
+        bySource: bySourceWithHealth,
+        byEvent: byEvent.rows,
+        byState: byState.rows,
+        sourceHealth: sourceHealth || [],
+      },
+    });
   } catch (e) {
     res.status(500).json({ success: false, error: 'Failed to get stats', details: e.message });
   }

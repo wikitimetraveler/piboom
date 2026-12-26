@@ -37,11 +37,11 @@ describe('CelestialEngine', () => {
     expect(CelestialEngine.BODY_IDS.some((b) => b.id === 'neptune')).toBe(true);
   });
 
-  test('j2000ToAltAz places Polaris near lat+(dec-90) from Hampton Falls', () => {
+  test('j2000ToAltAz places Polaris within its polar distance of observer latitude', () => {
     const polarisDec = 89.264;
-    const expected = HF.lat + (polarisDec - 90);
+    const polarDist = 90 - polarisDec;
     const aa = j2000ToAltAz(37.954, polarisDec, WHEN, HF);
-    expect(Math.abs(aa.alt - expected)).toBeLessThan(0.3);
+    expect(Math.abs(aa.alt - HF.lat)).toBeLessThan(polarDist + 0.15);
     expect(aa.az).toBeGreaterThan(350);
   });
 

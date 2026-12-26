@@ -16,7 +16,7 @@ import {
   APPRAISAL_SKILLS,
   UNDERWRITING_SKILLS,
 } from '../services/ead-assistant.service.js';
-import { hasFinanceSession } from '../lib/finance-session.js';
+import { hasFinanceWriteSession } from '../lib/finance-session.js';
 import {
   fileEadAppraisalPdf,
   listEadFolder,
@@ -24,7 +24,7 @@ import {
 } from '../services/ead-encompass.service.js';
 
 function requireEadLogin(req, res) {
-  if (hasFinanceSession(req)) return true;
+  if (hasFinanceWriteSession(req)) return true;
   res.status(401).json({
     success: false,
     error: 'Sign in before filing an appraisal to Encompass.',

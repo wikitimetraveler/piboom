@@ -1,5 +1,5 @@
-# Use Node.js 18 LTS as base image
-FROM node:18-bullseye-slim
+# Use Node.js 22 LTS as base image
+FROM node:22-bookworm-slim
 
 # Set working directory
 WORKDIR /app

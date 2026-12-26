@@ -6,6 +6,7 @@
  */
 import crypto from 'node:crypto';
 import { getPool } from './database.service.js';
+import { countLoansByAreaKey } from './disaster-policy.service.js';
 
 export const DECLARATION_KINDS = Object.freeze([
   'governor_order',
@@ -40,10 +41,44 @@ CREATE INDEX IF NOT EXISTS idx_gov_decl_state
   ON governor_disaster_declarations (state);
 CREATE INDEX IF NOT EXISTS idx_gov_decl_kind
   ON governor_disaster_declarations (kind);
-CREATE UNIQUE INDEX IF NOT EXISTS idx_gov_decl_declaration_id_unique
-  ON governor_disaster_declarations (declaration_id)
+ALTER TABLE governor_disaster_declarations
+  ADD COLUMN IF NOT EXISTS source TEXT NOT NULL DEFAULT 'manual' CHECK (source IN ('openfema', 'manual')),
+  ADD COLUMN IF NOT EXISTS incident_end_date DATE,
+  ADD COLUMN IF NOT EXISTS incident_type TEXT,
+  ADD COLUMN IF NOT EXISTS ia_filing_deadline DATE,
+  ADD COLUMN IF NOT EXISTS areas JSONB;
+
+-- States number their orders independently, so an ID is only unique within a state.
+DROP INDEX IF EXISTS idx_gov_decl_declaration_id_unique;
+CREATE UNIQUE INDEX IF NOT EXISTS idx_gov_decl_state_declaration_id_unique
+  ON governor_disaster_declarations (state, declaration_id)
   WHERE declaration_id IS NOT NULL AND declaration_id <> '';
 `;
+
+/** Row property → column, in insert order. */
+const COLUMNS = Object.freeze({
+  kind: 'kind',
+  state: 'state',
+  declaredDate: 'declared_date',
+  declarationId: 'declaration_id',
+  incidentTitle: 'incident_title',
+  incidentType: 'incident_type',
+  incidentBeginDate: 'incident_begin_date',
+  incidentEndDate: 'incident_end_date',
+  iaFilingDeadline: 'ia_filing_deadline',
+  areaSummary: 'area_summary',
+  areas: 'areas',
+  sourceUrl: 'source_url',
+  notes: 'notes',
+  source: 'source',
+});
+
+function columnValues(row) {
+  return Object.keys(COLUMNS).map((key) => {
+    const value = row[key] ?? null;
+    return key === 'areas' && value ? JSON.stringify(value) : value;
+  });
+}
 
 /** @type {Map<string, object>} */
 const memoryRows = new Map();
@@ -91,6 +126,20 @@ function trimOrNull(v) {
   return s || null;
 }
 
+/** Links are rendered as anchors, so only web addresses are accepted. */
+function webUrlOrNull(v) {
+  const s = trimOrNull(v);
+  if (!s) return null;
+  let url;
+  try {
+    url = new URL(s);
+  } catch {
+    throw declarationError('SOURCE_URL_INVALID');
+  }
+  if (url.protocol !== 'https:' && url.protocol !== 'http:') throw declarationError('SOURCE_URL_INVALID');
+  return s;
+}
+
 function requireTitle(v) {
   const t = String(v || '').trim();
   if (!t) throw declarationError('TITLE_REQUIRED');
@@ -104,8 +153,19 @@ function normalizeSource(v, fallback = 'manual') {
   return DECLARATION_SOURCES.includes(s) ? s : fallback;
 }
 
+/** How many designated areas have Individual and Public Assistance; FEMA sets both per county. */
+function summarizeAssistance(areas) {
+  if (!areas?.length) return null;
+  return {
+    areas: areas.length,
+    individual: areas.filter((a) => a.ia).length,
+    public: areas.filter((a) => a.pa).length,
+  };
+}
+
 function mapRow(row) {
   if (!row) return null;
+  const areas = Array.isArray(row.areas) ? row.areas : null;
   return {
     id: row.id,
     kind: row.kind,
@@ -113,8 +173,13 @@ function mapRow(row) {
     declaredDate: dateOnly(row.declared_date ?? row.declaredDate),
     declarationId: row.declaration_id ?? row.declarationId ?? null,
     incidentTitle: row.incident_title ?? row.incidentTitle,
+    incidentType: row.incident_type ?? row.incidentType ?? null,
     incidentBeginDate: dateOnly(row.incident_begin_date ?? row.incidentBeginDate),
+    incidentEndDate: dateOnly(row.incident_end_date ?? row.incidentEndDate),
+    iaFilingDeadline: dateOnly(row.ia_filing_deadline ?? row.iaFilingDeadline),
     areaSummary: row.area_summary ?? row.areaSummary ?? null,
+    areas,
+    assistance: summarizeAssistance(areas),
     sourceUrl: row.source_url ?? row.sourceUrl ?? null,
     notes: row.notes ?? null,
     source: normalizeSource(row.source, 'manual'),
@@ -152,21 +217,19 @@ function normalizeInput(body = {}, { partial = false } = {}) {
     out.declarationId = trimOrNull(body.declarationId);
   }
 
-  if (!partial || body.incidentBeginDate !== undefined) {
-    if (body.incidentBeginDate == null || body.incidentBeginDate === '') {
-      out.incidentBeginDate = null;
-    } else {
-      const begin = asDate(body.incidentBeginDate);
-      if (!begin) throw declarationError('DATE_INVALID');
-      out.incidentBeginDate = begin;
-    }
+  for (const key of ['incidentBeginDate', 'incidentEndDate']) {
+    if (partial && body[key] === undefined) continue;
+    const blank = body[key] == null || body[key] === '';
+    const date = blank ? null : asDate(body[key]);
+    if (!blank && !date) throw declarationError('DATE_INVALID');
+    out[key] = date;
   }
 
   if (!partial || body.areaSummary !== undefined) {
     out.areaSummary = trimOrNull(body.areaSummary);
   }
   if (!partial || body.sourceUrl !== undefined) {
-    out.sourceUrl = trimOrNull(body.sourceUrl);
+    out.sourceUrl = webUrlOrNull(body.sourceUrl);
   }
   if (!partial || body.notes !== undefined) {
     out.notes = trimOrNull(body.notes);
@@ -187,44 +250,10 @@ export async function initGovernorDeclarationsSchema() {
     return { mode: 'memory', count: memoryRows.size };
   }
   await pool.query(CREATE_SQL);
-  await pool.query(`
-    DO $$ BEGIN
-      IF NOT EXISTS (
-        SELECT 1 FROM information_schema.columns
-        WHERE table_name = 'governor_disaster_declarations' AND column_name = 'source'
-      ) THEN
-        ALTER TABLE governor_disaster_declarations
-          ADD COLUMN source TEXT NOT NULL DEFAULT 'manual'
-          CHECK (source IN ('openfema', 'manual'));
-      END IF;
-    END $$;
-  `);
-  // Drop prior static-seed federal rows; live OpenFEMA sync replaces them.
-  const purgedFederal = await pool.query(`
-    DELETE FROM governor_disaster_declarations
-    WHERE kind IN ('federal_dr', 'federal_em', 'federal_fm')
-      AND COALESCE(source, 'manual') = 'manual'
-  `);
-  // Drop research-seed governor EO placeholders (staff re-add real orders as needed).
-  const purgedGov = await pool.query(`
-    DELETE FROM governor_disaster_declarations
-    WHERE kind = 'governor_order'
-      AND declaration_id IN (
-        'EO 26-232', 'EO 2026-09', 'EO 11.05.26.01', 'EO 26-227',
-        'EO 63', 'EO 26-13', 'Statewide Disaster Emergency'
-      )
-  `);
   const countRes = await pool.query('SELECT COUNT(*)::int AS n FROM governor_disaster_declarations');
   const n = countRes.rows[0]?.n ?? 0;
-  console.log(
-    `✅ Governor declarations schema ensured (${n} rows; purged federal seed ${purgedFederal.rowCount || 0}, seed governor orders ${purgedGov.rowCount || 0})`
-  );
-  return {
-    mode: 'postgres',
-    count: n,
-    purgedFederalSeed: purgedFederal.rowCount || 0,
-    purgedGovernorSeed: purgedGov.rowCount || 0,
-  };
+  console.log(`✅ Governor declarations schema ensured (${n} rows)`);
+  return { mode: 'postgres', count: n };
 }
 
 /**
@@ -296,120 +325,112 @@ export async function getGovernorDeclaration(id) {
   return mapRow(res.rows[0] || null);
 }
 
-export async function createGovernorDeclaration(body = {}) {
-  const n = normalizeInput(body);
-  const now = new Date().toISOString();
-  const source = normalizeSource(body.source, 'manual');
-  const row = {
-    id: crypto.randomUUID(),
-    kind: n.kind,
-    state: n.state,
-    declaredDate: n.declaredDate,
-    declarationId: n.declarationId ?? null,
-    incidentTitle: n.incidentTitle,
-    incidentBeginDate: n.incidentBeginDate ?? null,
-    areaSummary: n.areaSummary ?? null,
-    sourceUrl: n.sourceUrl ?? null,
-    notes: n.notes ?? null,
-    source,
-    createdAt: now,
-    updatedAt: now,
-  };
+/**
+ * Add the number of pipeline loans in each declaration's areas. loanCount is null when it cannot be
+ * known: no county list (governor orders), only tribal areas, or no loan data.
+ */
+export async function attachLoanCounts(declarations = []) {
+  const lookups = declarations.flatMap((d) =>
+    (d.areas || [])
+      .filter((a) => a.statewide || a.countyFips)
+      .map((a) => ({
+        key: d.id,
+        state: d.state,
+        countyFips: a.countyFips,
+        countyName: countyMatchName(a.name),
+        statewide: a.statewide,
+      }))
+  );
+  let counts = null;
+  try {
+    counts = await countLoansByAreaKey(lookups);
+  } catch (err) {
+    console.warn('⚠️  Governor declarations loan counts unavailable:', err.message);
+  }
+  const countable = new Set(lookups.map((l) => l.key));
+  return declarations.map((d) => ({
+    ...d,
+    loanCount: counts && countable.has(d.id) ? counts.get(d.id) || 0 : null,
+  }));
+}
 
+async function insertRow(fields) {
+  const now = new Date().toISOString();
+  const row = { ...fields, id: crypto.randomUUID(), createdAt: now, updatedAt: now };
+  await assertIdAvailable(row);
   const pool = getPool();
   if (!pool) {
     ensureMemoryReady();
     memoryRows.set(row.id, row);
     return mapRow(row);
   }
-
-  await pool.query(
-    `INSERT INTO governor_disaster_declarations (
-      id, kind, state, declared_date, declaration_id, incident_title,
-      incident_begin_date, area_summary, source_url, notes, source, created_at, updated_at
-    ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)`,
-    [
-      row.id,
-      row.kind,
-      row.state,
-      row.declaredDate,
-      row.declarationId,
-      row.incidentTitle,
-      row.incidentBeginDate,
-      row.areaSummary,
-      row.sourceUrl,
-      row.notes,
-      row.source,
-      row.createdAt,
-      row.updatedAt,
-    ]
+  const columns = Object.values(COLUMNS);
+  await writeOrDuplicate(() =>
+    pool.query(
+      `INSERT INTO governor_disaster_declarations (id, ${columns.join(', ')})
+       VALUES ($1, ${columns.map((_, i) => `$${i + 2}`).join(', ')})`,
+      [row.id, ...columnValues(row)]
+    )
   );
   return getGovernorDeclaration(row.id);
 }
 
+async function saveRow(next) {
+  await assertIdAvailable(next);
+  const pool = getPool();
+  if (!pool) {
+    memoryRows.set(next.id, { ...next, updatedAt: new Date().toISOString() });
+    return mapRow(memoryRows.get(next.id));
+  }
+  await writeOrDuplicate(() =>
+    pool.query(
+      `UPDATE governor_disaster_declarations SET
+        ${Object.values(COLUMNS).map((c, i) => `${c} = $${i + 2}`).join(', ')},
+        updated_at = NOW()
+       WHERE id = $1`,
+      [next.id, ...columnValues(next)]
+    )
+  );
+  return getGovernorDeclaration(next.id);
+}
+
+async function assertIdAvailable(row) {
+  const holder = await findByDeclarationId(row.state, row.declarationId);
+  if (holder && holder.id !== row.id) throw declarationError('DUPLICATE_ID');
+}
+
+/** The unique index still decides when two saves race past assertIdAvailable. */
+async function writeOrDuplicate(write) {
+  try {
+    await write();
+  } catch (err) {
+    if (err?.code === '23505') throw declarationError('DUPLICATE_ID');
+    throw err;
+  }
+}
+
+/** Staff entry. Only the OpenFEMA sync may create rows marked as FEMA's. */
+export async function createGovernorDeclaration(body = {}) {
+  return insertRow({ ...normalizeInput(body), source: 'manual' });
+}
+
+/**
+ * Staff edit. FEMA's rows are refreshed on every sync, so only their notes can be changed here.
+ */
 export async function updateGovernorDeclaration(id, body = {}) {
   const existing = await getGovernorDeclaration(id);
   if (!existing) return null;
-
   const patch = normalizeInput(body, { partial: true });
-  const next = {
-    ...existing,
-    ...patch,
-    updatedAt: new Date().toISOString(),
-  };
-
-  const pool = getPool();
-  if (!pool) {
-    memoryRows.set(existing.id, {
-      id: next.id,
-      kind: next.kind,
-      state: next.state,
-      declaredDate: next.declaredDate,
-      declarationId: next.declarationId,
-      incidentTitle: next.incidentTitle,
-      incidentBeginDate: next.incidentBeginDate,
-      areaSummary: next.areaSummary,
-      sourceUrl: next.sourceUrl,
-      notes: next.notes,
-      source: next.source || existing.source || 'manual',
-      createdAt: existing.createdAt,
-      updatedAt: next.updatedAt,
-    });
-    return mapRow(memoryRows.get(existing.id));
+  if (existing.source === 'openfema' && Object.keys(patch).some((key) => key !== 'notes')) {
+    throw declarationError('FEMA_ROW_READONLY');
   }
-
-  await pool.query(
-    `UPDATE governor_disaster_declarations SET
-      kind = $2,
-      state = $3,
-      declared_date = $4,
-      declaration_id = $5,
-      incident_title = $6,
-      incident_begin_date = $7,
-      area_summary = $8,
-      source_url = $9,
-      notes = $10,
-      updated_at = NOW()
-    WHERE id = $1`,
-    [
-      existing.id,
-      next.kind,
-      next.state,
-      next.declaredDate,
-      next.declarationId,
-      next.incidentTitle,
-      next.incidentBeginDate,
-      next.areaSummary,
-      next.sourceUrl,
-      next.notes,
-    ]
-  );
-  return getGovernorDeclaration(existing.id);
+  return saveRow({ ...existing, ...patch });
 }
 
 export async function deleteGovernorDeclaration(id) {
   const existing = await getGovernorDeclaration(id);
   if (!existing) return false;
+  if (existing.source === 'openfema') throw declarationError('FEMA_ROW_READONLY');
   const pool = getPool();
   if (!pool) {
     memoryRows.delete(existing.id);
@@ -441,6 +462,37 @@ function titleCaseWords(s) {
     .toLowerCase()
     .replace(/\b\w/g, (c) => c.toUpperCase())
     .trim();
+}
+
+/** County name as the loans table writes it; null for places a loan's county cannot name. */
+function countyMatchName(name) {
+  if (/\(city\)\s*$/i.test(name)) return null;
+  return (
+    String(name)
+      .replace(/\s*\([^)]*\)\s*$/, '')
+      .replace(/\s+(County|Parish|Borough|Census Area|Municipality|Municipio)$/i, '')
+      .trim() || null
+  );
+}
+
+/** One designated area. Tribal and other non-county areas have no FIPS (county code 000). */
+function openFemaArea(item, name) {
+  const stateFips = String(item.fipsStateCode ?? '').trim();
+  const countyFips = String(item.fipsCountyCode ?? '').trim();
+  const isCounty = stateFips && countyFips && !/^0+$/.test(countyFips);
+  return {
+    name,
+    countyFips: isCounty ? `${stateFips.padStart(2, '0')}${countyFips.padStart(3, '0')}` : null,
+    statewide: /^statewide$/i.test(name),
+    // FEMA now reports Individual Assistance as the Individuals and Households (IH) program.
+    ia: Boolean(item.iaProgramDeclared || item.ihProgramDeclared),
+    pa: Boolean(item.paProgramDeclared),
+  };
+}
+
+function laterDate(a, b) {
+  if (!a || !b) return a || b || null;
+  return a > b ? a : b;
 }
 
 /**
@@ -481,8 +533,11 @@ export function aggregateOpenFemaDeclarations(rows = []) {
         declaredDate,
         declarationId,
         incidentTitle,
+        incidentType: trimOrNull(item.incidentType),
         incidentBeginDate,
-        areas: new Set(),
+        incidentEndDate: null,
+        iaFilingDeadline: null,
+        areas: new Map(),
         sourceUrl,
       };
       byId.set(declarationId, agg);
@@ -495,11 +550,18 @@ export function aggregateOpenFemaDeclarations(rows = []) {
         agg.incidentTitle = incidentTitle;
       }
     }
-    if (areaName) agg.areas.add(areaName);
+    agg.incidentEndDate = laterDate(agg.incidentEndDate, asDate(item.incidentEndDate));
+    agg.iaFilingDeadline = laterDate(agg.iaFilingDeadline, asDate(item.lastIAFilingDate));
+    if (areaName) {
+      const area = openFemaArea(item, areaName);
+      const seen = agg.areas.get(areaName);
+      agg.areas.set(areaName, seen ? { ...seen, ia: seen.ia || area.ia, pa: seen.pa || area.pa } : area);
+    }
   }
 
   return [...byId.values()].map((agg) => {
-    const areaList = [...agg.areas].sort((a, b) => a.localeCompare(b));
+    const areas = [...agg.areas.values()].sort((a, b) => a.name.localeCompare(b.name));
+    const areaList = areas.map((a) => a.name);
     let areaSummary = null;
     if (areaList.length === 1) areaSummary = areaList[0];
     else if (areaList.length > 1) {
@@ -513,8 +575,12 @@ export function aggregateOpenFemaDeclarations(rows = []) {
       declaredDate: agg.declaredDate,
       declarationId: agg.declarationId,
       incidentTitle: agg.incidentTitle,
+      incidentType: agg.incidentType,
       incidentBeginDate: agg.incidentBeginDate,
+      incidentEndDate: agg.incidentEndDate,
+      iaFilingDeadline: areas.some((a) => a.ia) ? agg.iaFilingDeadline : null,
       areaSummary,
+      areas,
       sourceUrl: agg.sourceUrl,
       notes: null,
       source: 'openfema',
@@ -522,54 +588,33 @@ export function aggregateOpenFemaDeclarations(rows = []) {
   });
 }
 
-async function findByDeclarationId(declarationId) {
+async function findByDeclarationId(state, declarationId) {
   const key = trimOrNull(declarationId);
   if (!key) return null;
   const pool = getPool();
   if (!pool) {
     ensureMemoryReady();
     for (const row of memoryRows.values()) {
-      if (row.declarationId === key) return mapRow(row);
+      if (row.state === state && row.declarationId === key) return mapRow(row);
     }
     return null;
   }
   const res = await pool.query(
-    `SELECT * FROM governor_disaster_declarations WHERE declaration_id = $1 LIMIT 1`,
-    [key]
+    `SELECT * FROM governor_disaster_declarations WHERE state = $1 AND declaration_id = $2 LIMIT 1`,
+    [state, key]
   );
   return mapRow(res.rows[0] || null);
 }
 
+/** Write FEMA's version of a declaration, keeping staff notes. Returns true when it was new. */
 async function upsertFederalFromSync(payload) {
-  const existing = await findByDeclarationId(payload.declarationId);
+  const existing = await findByDeclarationId(payload.state, payload.declarationId);
   if (!existing) {
-    return createGovernorDeclaration({ ...payload, source: 'openfema' });
+    await insertRow(payload);
+    return true;
   }
-  // Refresh FEMA fields; keep staff notes when present.
-  const patch = {
-    kind: payload.kind,
-    state: payload.state,
-    declaredDate: payload.declaredDate,
-    declarationId: payload.declarationId,
-    incidentTitle: payload.incidentTitle,
-    incidentBeginDate: payload.incidentBeginDate,
-    areaSummary: payload.areaSummary,
-    sourceUrl: payload.sourceUrl,
-  };
-  const updated = await updateGovernorDeclaration(existing.id, patch);
-  const pool = getPool();
-  if (!pool) {
-    const mem = memoryRows.get(existing.id);
-    if (mem) {
-      mem.source = 'openfema';
-      memoryRows.set(existing.id, mem);
-    }
-    return mapRow(memoryRows.get(existing.id));
-  }
-  await pool.query(`UPDATE governor_disaster_declarations SET source = 'openfema' WHERE id = $1`, [
-    existing.id,
-  ]);
-  return getGovernorDeclaration(existing.id) || updated;
+  await saveRow({ ...existing, ...payload, notes: existing.notes });
+  return false;
 }
 
 /**
@@ -614,13 +659,11 @@ export async function syncGovernorDeclarationsFromOpenFema(options = {}) {
   let updated = 0;
 
   for (const payload of aggregated) {
-    const before = await findByDeclarationId(payload.declarationId);
-    await upsertFederalFromSync(payload);
-    if (before) updated += 1;
-    else inserted += 1;
+    if (await upsertFederalFromSync(payload)) inserted += 1;
+    else updated += 1;
   }
 
-  // Drop OpenFEMA federal rows that fell out of the rolling window.
+  // Drop OpenFEMA federal rows that fell out of the rolling window, unless staff wrote notes on them.
   let removed = 0;
   const pool = getPool();
   if (!pool) {
@@ -630,6 +673,7 @@ export async function syncGovernorDeclarationsFromOpenFema(options = {}) {
         row.source === 'openfema' &&
         ['federal_dr', 'federal_em', 'federal_fm'].includes(row.kind) &&
         row.declarationId &&
+        !row.notes &&
         !syncedIds.has(row.declarationId)
       ) {
         memoryRows.delete(id);
@@ -642,6 +686,7 @@ export async function syncGovernorDeclarationsFromOpenFema(options = {}) {
        WHERE source = 'openfema'
          AND kind IN ('federal_dr', 'federal_em', 'federal_fm')
          AND declaration_id IS NOT NULL
+         AND notes IS NULL
          AND NOT (declaration_id = ANY($1::text[]))`,
       [[...syncedIds]]
     );
@@ -650,7 +695,8 @@ export async function syncGovernorDeclarationsFromOpenFema(options = {}) {
     const res = await pool.query(
       `DELETE FROM governor_disaster_declarations
        WHERE source = 'openfema'
-         AND kind IN ('federal_dr', 'federal_em', 'federal_fm')`
+         AND kind IN ('federal_dr', 'federal_em', 'federal_fm')
+         AND notes IS NULL`
     );
     removed = res.rowCount || 0;
   }
@@ -678,6 +724,7 @@ export default {
   initGovernorDeclarationsSchema,
   listGovernorDeclarations,
   getGovernorDeclaration,
+  attachLoanCounts,
   createGovernorDeclaration,
   updateGovernorDeclaration,
   deleteGovernorDeclaration,

@@ -569,6 +569,21 @@
       stack: ['Bootstrap', 'HeyGen', 'Google Maps', 'Google TTS', 'WebGL'],
     },
     {
+      id: 'spincity',
+      label: "Savy's Spin City",
+      tagline: 'Harbor laundry floor, Mae guide, cycle pager',
+      path: '/laundry/',
+      icon: 'bi-droplet-half',
+      category: 'other',
+      featured: true,
+      featuredOrder: 6.5,
+      authRequired: false,
+      problem: 'A playful public laundry one-pager with machines, services, and a demo cycle pager.',
+      consultingBlurb:
+        'Bootstrap + vanilla Spin City page — flip cards, highlight reel, Mae chat, Google Maps Harbor pin, and a demo cycle timer. Fully public — no login.',
+      stack: ['Bootstrap', 'Google Maps', 'Google TTS', 'LangChain'],
+    },
+    {
       id: 'middle-east',
       label: 'Middle East',
       labelAr: 'الشرق الأوسط',

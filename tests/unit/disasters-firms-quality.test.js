@@ -1,4 +1,5 @@
 import {
+  FIRMS_USA_BBOXES,
   normalizeFirmsConfidence,
   parseFirmsDetectionProps,
   passesFirmsConfidenceGate,
@@ -218,5 +219,25 @@ describe('USGS quake gate', () => {
       if (prevSig !== undefined) process.env.USGS_MIN_SIG = prevSig;
       else delete process.env.USGS_MIN_SIG;
     }
+  });
+
+  test('FIRMS_USA_BBOXES includes CONUS, Hawaii, and Puerto Rico / USVI', () => {
+    const ids = FIRMS_USA_BBOXES.map((b) => b.id);
+    expect(ids).toEqual(expect.arrayContaining(['conus', 'hi', 'pr_vi']));
+    const hi = FIRMS_USA_BBOXES.find((b) => b.id === 'hi');
+    const [hiW, hiS, hiE, hiN] = hi.bbox.split(',').map(Number);
+    // Honolulu (~21.3, -157.8) lies inside Hawaii bbox
+    expect(-157.8).toBeGreaterThanOrEqual(hiW);
+    expect(-157.8).toBeLessThanOrEqual(hiE);
+    expect(21.3).toBeGreaterThanOrEqual(hiS);
+    expect(21.3).toBeLessThanOrEqual(hiN);
+
+    const pr = FIRMS_USA_BBOXES.find((b) => b.id === 'pr_vi');
+    const [prW, prS, prE, prN] = pr.bbox.split(',').map(Number);
+    // San Juan (~18.47, -66.1) lies inside Puerto Rico bbox
+    expect(-66.1).toBeGreaterThanOrEqual(prW);
+    expect(-66.1).toBeLessThanOrEqual(prE);
+    expect(18.47).toBeGreaterThanOrEqual(prS);
+    expect(18.47).toBeLessThanOrEqual(prN);
   });
 });

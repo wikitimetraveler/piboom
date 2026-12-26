@@ -868,11 +868,7 @@ export async function seedGraphFromExistingDisasterData(options = {}) {
     }
   }
 
-  // TODO: Reconcile this reseed pass with scripts/refresh-disasters.js so graph refresh can follow disaster source syncs.
-  // TODO: Plug FEMA declaration-specific linking from services/disasters.service.js ingestion payloads.
-  // TODO: Plug NASA FIRMS / NWS alert linking into nasa_fire and nws_alert nodes once source-specific adapters are added.
-  // TODO: Plug production Encompass loan ownership/assignment details instead of fallback processor labels.
-
+  // Reseed pass runs automatically after both scripts/refresh-disasters.js and POST /api/disasters/refresh.
   const disastersQuery = `
     SELECT
       id,
@@ -883,6 +879,8 @@ export async function seedGraphFromExistingDisasterData(options = {}) {
       county_name,
       state_abbr,
       title,
+      severity,
+      raw,
       start_time
     FROM disasters
     WHERE start_time >= NOW() - INTERVAL '${DISASTER_ROLLING_WINDOW_DAYS} days'
@@ -900,6 +898,7 @@ export async function seedGraphFromExistingDisasterData(options = {}) {
       zip_code,
       milestone,
       disaster_risk_score,
+      encompass_loan_guid,
       fema_data
     FROM loans
     ORDER BY id DESC
@@ -948,6 +947,8 @@ export async function seedGraphFromExistingDisasterData(options = {}) {
     }
 
     const disasterExternalId = String(row.source_id || row.id);
+    const srcLower = String(row.source || 'disasters').toLowerCase();
+    const rawMeta = row.raw && typeof row.raw === 'object' ? row.raw : {};
     let disasterNodeId = disasterNodeByKey.get(disasterExternalId);
     if (!disasterNodeId) {
       const disasterNode = await upsertNode({
@@ -959,11 +960,116 @@ export async function seedGraphFromExistingDisasterData(options = {}) {
           event_type: row.event_type,
           county_fips: hasValidCounty ? countyFips : null,
           started_at: row.start_time,
-          disaster_row_id: row.id
+          disaster_row_id: row.id,
+          severity: row.severity || null,
+          ...(srcLower === 'fema' && rawMeta.disasterNumber ? { disaster_number: String(rawMeta.disasterNumber) } : {}),
         }
       });
       disasterNodeId = disasterNode.id;
       disasterNodeByKey.set(disasterExternalId, disasterNodeId);
+    }
+
+    // Source-specific typed nodes (fema_declaration, nasa_fire, nws_alert) linked to county + disaster_event
+    if (srcLower === 'fema') {
+      const declExtId = `fema:${rawMeta.disasterNumber || disasterExternalId}`;
+      const femaNode = await upsertNode({
+        node_type: 'fema_declaration',
+        external_id: declExtId,
+        label: row.title || `FEMA ${rawMeta.disasterNumber || disasterExternalId}`,
+        source: 'fema',
+        metadata_json: {
+          disaster_number: rawMeta.disasterNumber || null,
+          declaration_type: rawMeta.declarationType || null,
+          incident_type: rawMeta.incidentType || row.event_type || null,
+          county_fips: hasValidCounty ? countyFips : null,
+          started_at: row.start_time,
+        },
+      });
+      await upsertEdge({
+        from_node_id: femaNode.id,
+        to_node_id: disasterNodeId,
+        edge_type: 'AFFECTS',
+        confidence: 0.95,
+        source: 'fema-link',
+        metadata_json: { disaster_number: rawMeta.disasterNumber || null },
+      });
+      edgeCount += 1;
+      if (hasValidCounty && countyNodeId) {
+        await upsertEdge({
+          from_node_id: countyNodeId,
+          to_node_id: femaNode.id,
+          edge_type: 'HAS_DECLARATION',
+          confidence: 0.95,
+          source: 'fema-link',
+          metadata_json: { disaster_number: rawMeta.disasterNumber || null },
+        });
+        edgeCount += 1;
+      }
+    } else if (srcLower === 'firms') {
+      const fireNode = await upsertNode({
+        node_type: 'nasa_fire',
+        external_id: `firms:${disasterExternalId}`,
+        label: row.title || `NASA FIRMS Hotspot (${disasterExternalId})`,
+        source: 'firms',
+        metadata_json: {
+          severity: row.severity || null,
+          county_fips: hasValidCounty ? countyFips : null,
+          started_at: row.start_time,
+        },
+      });
+      await upsertEdge({
+        from_node_id: fireNode.id,
+        to_node_id: disasterNodeId,
+        edge_type: 'AFFECTS',
+        confidence: 0.85,
+        source: 'firms-link',
+        metadata_json: {},
+      });
+      edgeCount += 1;
+      if (hasValidCounty && countyNodeId) {
+        await upsertEdge({
+          from_node_id: countyNodeId,
+          to_node_id: fireNode.id,
+          edge_type: 'HAS_ALERT',
+          confidence: 0.85,
+          source: 'firms-link',
+          metadata_json: {},
+        });
+        edgeCount += 1;
+      }
+    } else if (srcLower === 'nws' || srcLower === 'nhc') {
+      const alertNode = await upsertNode({
+        node_type: 'nws_alert',
+        external_id: `${srcLower}:${disasterExternalId}`,
+        label: row.title || `${srcLower.toUpperCase()} Alert (${disasterExternalId})`,
+        source: srcLower,
+        metadata_json: {
+          event_type: row.event_type || null,
+          severity: row.severity || null,
+          county_fips: hasValidCounty ? countyFips : null,
+          started_at: row.start_time,
+        },
+      });
+      await upsertEdge({
+        from_node_id: alertNode.id,
+        to_node_id: disasterNodeId,
+        edge_type: 'AFFECTS',
+        confidence: 0.88,
+        source: `${srcLower}-link`,
+        metadata_json: {},
+      });
+      edgeCount += 1;
+      if (hasValidCounty && countyNodeId) {
+        await upsertEdge({
+          from_node_id: countyNodeId,
+          to_node_id: alertNode.id,
+          edge_type: 'HAS_ALERT',
+          confidence: 0.88,
+          source: `${srcLower}-link`,
+          metadata_json: {},
+        });
+        edgeCount += 1;
+      }
     }
 
     if (hasValidCounty && countyNodeId) {
@@ -975,7 +1081,7 @@ export async function seedGraphFromExistingDisasterData(options = {}) {
       await upsertEdge({
         from_node_id: countyNodeId,
         to_node_id: disasterNodeId,
-        edge_type: 'HAS_DECLARATION',
+        edge_type: srcLower === 'fema' ? 'HAS_DECLARATION' : 'HAS_ALERT',
         confidence: 0.9,
         source: 'disasters-seed',
         metadata_json: { source: row.source }
@@ -989,7 +1095,12 @@ export async function seedGraphFromExistingDisasterData(options = {}) {
     const countyFips = String(loan.fema_data?.county_fips || '').trim();
     const zipCode = String(loan.zip_code || '').trim();
     const milestoneLabel = String(loan.milestone || 'Unknown Milestone').trim();
-    const processorLabel = String(loan.fema_data?.processor_name || 'Unassigned Processor').trim();
+    const encompassProcessor =
+      loan.fema_data?.encompass_processor ||
+      loan.fema_data?.assigned_processor ||
+      loan.fema_data?.processor_name ||
+      '';
+    const processorLabel = String(encompassProcessor || 'Unassigned Processor').trim();
 
     let loanNodeId = loanNodeByLoanNumber.get(loanExternalId);
     if (!loanNodeId) {
@@ -1000,6 +1111,7 @@ export async function seedGraphFromExistingDisasterData(options = {}) {
         source: 'loan-pipeline',
         metadata_json: {
           loan_id: loan.id,
+          encompass_loan_guid: loan.encompass_loan_guid || null,
           county: loan.county,
           state: loan.state,
           zip_code: zipCode,

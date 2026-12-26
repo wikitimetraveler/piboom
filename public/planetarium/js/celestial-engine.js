@@ -165,10 +165,12 @@
     const t = (floorSin - ay) / dy;
     if (t < 0 || t > 1) return null;
     const hx = ax + (bx - ax) * t;
-    const hy = floorSin;
     const hz = az + (bz - az) * t;
-    const hl = Math.hypot(hx, hy, hz) || 1;
-    const h = { x: hx / hl, y: hy / hl, z: hz / hl };
+    const horizR = Math.sqrt(Math.max(0, 1 - floorSin * floorSin));
+    const horizLen = Math.hypot(hx, hz);
+    const h = horizLen > 1e-12
+      ? { x: (hx / horizLen) * horizR, y: floorSin, z: (hz / horizLen) * horizR }
+      : { x: 0, y: floorSin, z: 0 };
     if (aOk) return { a: { x: ax, y: ay, z: az }, b: h };
     return { a: h, b: { x: bx, y: by, z: bz } };
   }

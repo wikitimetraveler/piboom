@@ -13,7 +13,7 @@ Disaster data feeds, loan pipeline risk analysis, and the Disaster Risk AI assis
 | **Pipeline Risk Dashboard** | `public/finance/pipeline-risk-dashboard.html` – map, tables, AI widgets |
 | **Unified Disasters** | `public/finance/disasters-unified.html` – multi-source disasters AG Grid, voice commands, disaster **processor** expert AI (`sessionId: unified-disaster-processor`) |
 | **Hurricane Tracker** | `public/finance/disasters-hurricanes.html` – NHC track/cone + replay storms; **county impact predictor**; **Governor State of Emergency windows that vary by state**; FEMA EM/DR announcement estimates; loans in path; coastal webcams; spreadsheet cone analyzer. Governor windows are early-warning research only |
-| **Governor Declarations** | `public/finance/disasters-governor-declarations.html` – editable working list. Federal DR/EM/FM from **live OpenFEMA** (same cadence as disaster feed + `POST /api/governor-declarations/sync`). Governor orders are staff-entered real EOs. API `/api/governor-declarations`. Does not replace Policy Desk holds |
+| **Governor Declarations** | `public/finance/disasters-governor-declarations.html` – editable working list. Federal DR/EM/FM from **live OpenFEMA** (same cadence as disaster feed + `POST /api/governor-declarations/sync`). FEMA rows are read-only except notes; governor orders are staff-entered real EOs. Shows Individual/Public Assistance, incident period, filing deadline, county list, and affected-loan count, with a Policy Desk hand-off per row. API `/api/governor-declarations`. Does not replace Policy Desk holds |
 | **Disaster Policy Desk** | `apps/disaster-policy/` (built to `public/finance/disaster-policy/`, `npm run build:disaster-policy`) – declare a **Declared Disaster** or a **Pending Natural Disaster** hold: pick counties and/or ZIP Codes, review the preliminary list, declare; then append areas, set Incident Period End Dates, and pull impacted-loan reports. Does not record governor declarations. ZIP pick lists: `public/finance/assets/geo/zips/` (`npm run build:us-zips` — Census 2020 ZCTA↔county + GeoNames postal names, CC BY 4.0) |
 
 ### Service Architecture
@@ -114,14 +114,20 @@ FIRMS NRT detections are clustered with **union-find single-linkage** (`clusterF
 
 Editable working list (not Policy Desk holds). Service: `services/governor-declarations.service.js`. Federal rows sync from live OpenFEMA with the disaster feed (`runScheduledDisasterIngest`, `scripts/refresh-disasters.js`, `POST /api/disasters/refresh`) and on demand via `/sync`.
 
+- Reading is public. Writes (and all Policy Desk writes) need the signed `dc_finance_write` cookie issued at sign-in, or `DISASTER_REFRESH_TOKEN`. `GET /api/auth/session` returns `{ canWrite }`.
+- FEMA rows (`source: openfema`) accept `notes` only and cannot be deleted. Sync refreshes them, keeps notes, and removes rows older than the window unless they have notes. It never removes staff rows.
+- A declaration ID is unique within a state, not nationwide.
+- `areas` lists every designated area with `ia` / `pa`. FEMA reports Individual Assistance in `ihProgramDeclared`, so both that and `iaProgramDeclared` count.
+- `loanCount` uses the Policy Desk county match (`countLoansByAreaKey`). It is `null` when nothing can be matched, such as governor orders and tribal-only declarations.
+
 | Method | Path | Description |
 |--------|------|-------------|
 | GET | `/` | List — query: `since` (YYYY-MM-DD; default three months ago), `state`, `kind` (`governor_order` \| `federal_dr` \| `federal_em` \| `federal_fm`) |
 | POST | `/` | Create declaration (staff governor orders / manual rows) |
 | POST | `/sync` | Pull live OpenFEMA DR/EM/FM for the last ~3 months and upsert |
 | GET | `/:id` | Get one |
-| PATCH | `/:id` | Update fields |
-| DELETE | `/:id` | Delete |
+| PATCH | `/:id` | Update fields (FEMA rows: `notes` only, otherwise 409) |
+| DELETE | `/:id` | Delete a staff row (FEMA rows: 409) |
 
 ### Loan Pipeline (`/api/loan-pipeline`)
 
@@ -166,6 +172,7 @@ Editable working list (not Policy Desk holds). Service: `services/governor-decla
 - `USGS_NIMS_API_KEY` – Optional USGS NIMS API key (higher rate limits if enforced)
 - `ARCGIS_API_KEY` – Optional ArcGIS key for ALERTCalifornia ingest
 - `DISASTER_REFRESH_TOKEN` – Bearer token or `x-disaster-refresh-token` for `POST /api/disasters/refresh` and `POST /api/disasters/refresh-cameras` when not on localhost
+- `FINANCE_SESSION_SECRET` – Optional signing secret for the write cookie; defaults to a key derived from `DATABASE_URL`
 
 ## Hazard webcams (fixed mounts)
 

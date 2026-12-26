@@ -68,21 +68,20 @@
   let burnAudio = null;
   let songPlaying = false;
   const SONG_MUTE_KEY = 'financeFireGateMuteSong';
-  /** Ambient bed optional — same CC0 file; quiet for ice theme. */
+  /** Off until Unmute. Same CC0 file. */
   const BURN_SONG_URL = '/shared/audio/im-on-fire.mp3';
 
   function isSongMuted() {
     try {
-      return sessionStorage.getItem(SONG_MUTE_KEY) === '1';
+      return sessionStorage.getItem(SONG_MUTE_KEY) !== '0';
     } catch (_) {
-      return false;
+      return true;
     }
   }
 
   function setSongMuted(muted) {
     try {
-      if (muted) sessionStorage.setItem(SONG_MUTE_KEY, '1');
-      else sessionStorage.removeItem(SONG_MUTE_KEY);
+      sessionStorage.setItem(SONG_MUTE_KEY, muted ? '1' : '0');
     } catch (_) {}
     updateMuteButton();
   }
@@ -196,7 +195,7 @@
       gateCopy(homeMode) +
       '</p>' +
       '<button type="button" class="finance-fire-gate__btn finance-fire-gate__btn--primary" id="financeAuthLoginBtn">Enter through the Ice</button>' +
-      '<button type="button" class="finance-fire-gate__btn finance-fire-gate__btn--ghost" id="financeAuthMuteBtn" aria-pressed="false">Mute song</button>' +
+      '<button type="button" class="finance-fire-gate__btn finance-fire-gate__btn--ghost" id="financeAuthMuteBtn" aria-pressed="true">Unmute song</button>' +
       '<button type="button" class="finance-fire-gate__btn finance-fire-gate__btn--ghost" id="' +
       secondaryId +
       '">' +
@@ -226,14 +225,6 @@
       toggleBurnSong();
     });
     updateMuteButton();
-
-    const unlockSong = () => {
-      if (!isSongMuted()) {
-        playBurnSong();
-      }
-      overlay.removeEventListener('pointerdown', unlockSong);
-    };
-    overlay.addEventListener('pointerdown', unlockSong);
 
     return overlay;
   }
@@ -411,7 +402,6 @@
       if (card) card.style.display = 'none';
     }
 
-    playBurnSong();
     syncThemeToOverlay();
     if (!themeObserver) {
       themeObserver = new MutationObserver(() => {

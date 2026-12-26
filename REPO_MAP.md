@@ -4,7 +4,6 @@
 
 ## Runtime entrypoints
 - Server: `server.js`
-- TypeScript server (alt): `server.ts` (run via `npm run ts:dev`)
 - Public web root: `public/`
 
 ## Layering rules
@@ -51,6 +50,12 @@
 ### Local Spots
 - UI: `public/local/local-spots.html` (thrift, taco trucks, gardens, bike trails; lat/lng auto-fill when adding spot on mobile)
 - Routes: `routes/local-spots.routes.js`
+
+### Savy's Spin City
+- UI: `public/laundry/` — Harbor laundry one-pager with Mae, flip cards, cycle pager, shop pin
+- Catalog: `data/laundry-gallery.json`; reel: `data/laundry-story-reel.json`
+- API: `routes/laundry.routes.js` → `/api/laundry/assistant/*` (`services/laundry-assistant.service.js`)
+- Deep link: `/laundry/?reel=1`
 
 ### Finds (thrift / flea / vintage)
 - UI: `public/finds/` — `index.html`, `discovery.html`, `detail.html`; JS `public/finds/js/`

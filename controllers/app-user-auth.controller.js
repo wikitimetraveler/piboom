@@ -5,6 +5,9 @@ import { verifyAppUserPassword } from '../services/app-user-auth.service.js';
 import {
   financeSessionClearCookieHeader,
   financeSessionSetCookieHeader,
+  financeWriteClearCookieHeader,
+  financeWriteSetCookieHeader,
+  hasFinanceWriteSession,
 } from '../lib/finance-session.js';
 
 export async function postVerifyUserPassword(req, res) {
@@ -21,7 +24,7 @@ export async function postVerifyUserPassword(req, res) {
       return res.status(503).json({ valid: false, error: 'Database unavailable' });
     }
     if (valid) {
-      res.setHeader('Set-Cookie', financeSessionSetCookieHeader());
+      res.setHeader('Set-Cookie', [financeSessionSetCookieHeader(), financeWriteSetCookieHeader(req)]);
     }
     return res.json({ valid });
   } catch (e) {
@@ -30,7 +33,13 @@ export async function postVerifyUserPassword(req, res) {
   }
 }
 
+/** Whether this browser may change data. The write cookie is HttpOnly, so pages have to ask. */
+export function getSession(req, res) {
+  res.setHeader('Cache-Control', 'no-store');
+  return res.json({ canWrite: hasFinanceWriteSession(req) });
+}
+
 export function postLogout(req, res) {
-  res.setHeader('Set-Cookie', financeSessionClearCookieHeader());
+  res.setHeader('Set-Cookie', [financeSessionClearCookieHeader(), financeWriteClearCookieHeader()]);
   return res.json({ ok: true });
 }

@@ -111,4 +111,26 @@ describe('loan-pipeline-ai.controller', () => {
       })
     );
   });
+
+  test('chatWithDisasterExpert processor prompt includes ops-triage and /near vs graph NEAR invariants', async () => {
+    const { getConversationChain } = await import('../../services/langchain-memory.service.js');
+    getConversationChain.mockClear();
+
+    const req = {
+      body: {
+        message: 'How should I triage this event?',
+        userId: 'user-1',
+        sessionId: 'unified-disaster-processor',
+        context: { expertProfile: 'processor' },
+      },
+    };
+    const res = createRes();
+    await chatWithDisasterExpert(req, res);
+
+    expect(getConversationChain).toHaveBeenCalled();
+    const systemPrompt = getConversationChain.mock.calls[0][1];
+    expect(systemPrompt).toMatch(/ops triage/i);
+    expect(systemPrompt).toMatch(/\/api\/disasters\/near/);
+    expect(systemPrompt).toMatch(/seeded_at/);
+  });
 });

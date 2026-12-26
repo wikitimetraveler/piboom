@@ -921,6 +921,43 @@ function areaLabel(area) {
   return area.zipCode ? `ZIP ${area.zipCode}` : `${area.countyName}, ${area.state}`;
 }
 
+/** A loan (l) is in a county area (a) by FIPS or, failing that, by county name. */
+const COUNTY_LOAN_MATCH_SQL = `(
+             (
+               NULLIF(TRIM(COALESCE(l.county_fips, '')), '') IS NOT NULL
+               AND LPAD(TRIM(l.county_fips), 5, '0') = a.county_code
+             )
+             OR LOWER(REPLACE(a.county_name, ' County', '')) = LOWER(REPLACE(l.county, ' County', ''))
+           )`;
+
+/**
+ * Loan counts for several county lists at once, using the same county match as the impact report.
+ * `areas` items: { key, state, countyFips, countyName, statewide }. Returns Map(key → count) with
+ * only the keys that matched loans, or null without a database.
+ */
+export async function countLoansByAreaKey(areas = []) {
+  const pool = getPool();
+  if (!pool) return null;
+  if (!areas.length) return new Map();
+  const { rows } = await pool.query(
+    `SELECT a.key, COUNT(DISTINCT l.id)::int AS loan_count
+     FROM unnest($1::text[], $2::text[], $3::text[], $4::text[], $5::boolean[])
+       AS a(key, state, county_code, county_name, statewide)
+     JOIN loans l
+       ON l.state = a.state
+      AND (a.statewide OR ${COUNTY_LOAN_MATCH_SQL})
+     GROUP BY a.key`,
+    [
+      areas.map((a) => a.key),
+      areas.map((a) => a.state),
+      areas.map((a) => a.countyFips || null),
+      areas.map((a) => a.countyName || null),
+      areas.map((a) => Boolean(a.statewide)),
+    ]
+  );
+  return new Map(rows.map((r) => [r.key, r.loan_count]));
+}
+
 /**
  * Loans whose property falls in any of the areas. `channel` and `loan_book` are read when the
  * loans table carries them (to_jsonb tolerates their absence).
@@ -939,13 +976,7 @@ async function queryLoansForAreas(pool, areas) {
        WHERE a.state = l.state
          AND CASE
            WHEN a.zip_code IS NOT NULL THEN LEFT(TRIM(l.zip_code), 5) = a.zip_code
-           ELSE (
-             (
-               NULLIF(TRIM(COALESCE(l.county_fips, '')), '') IS NOT NULL
-               AND LPAD(TRIM(l.county_fips), 5, '0') = a.county_code
-             )
-             OR LOWER(REPLACE(a.county_name, ' County', '')) = LOWER(REPLACE(l.county, ' County', ''))
-           )
+           ELSE ${COUNTY_LOAN_MATCH_SQL}
          END
      )
      ORDER BY l.state, l.county, l.loan_number`,

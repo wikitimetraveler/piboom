@@ -12,6 +12,7 @@
     <link href="/shared/modern-navbar.css" rel="stylesheet" />
     <link rel="stylesheet" href="/finance/css/disasters-unified.css" />
     <link rel="stylesheet" href="/shared/encompass-dark-mode.css" />
+    <script src="/finance/js/disaster-desk-nav.js" defer></script>
   </head>
   <body class="du-page">
     <modern-navbar></modern-navbar>
@@ -24,16 +25,10 @@
             <h1 class="mb-1"><i class="bi-megaphone me-2"></i>Governor Disaster Declarations</h1>
             <p class="du-hero-lead small text-white-50 mb-2">
               Last three months of governor executive orders and related federal declarations.
-              Edit rows here; Policy Desk still owns Declared / Pending holds.
+              Policy Desk still owns Declared / Pending holds.
             </p>
           </div>
-          <div class="du-hero-actions d-flex flex-wrap gap-2 align-items-center" aria-label="Disaster desk pages">
-            <a class="btn btn-outline-light btn-sm" href="disasters-unified.html"><i class="bi-arrow-left"></i> Unified Disasters</a>
-            <a class="btn btn-outline-light btn-sm" href="disasters-hurricanes.html"><i class="bi-hurricane"></i> Hurricanes</a>
-            <a class="btn btn-outline-light btn-sm" href="/finance/disaster-policy/" title="Declare a Declared Disaster or a Pending Natural Disaster hold"><i class="bi-clipboard2-check"></i> Policy Desk</a>
-            <a class="btn btn-outline-light btn-sm" href="disasters-webcams.html"><i class="bi-camera-video"></i> Webcams</a>
-            <a class="btn btn-outline-light btn-sm" href="pipeline-risk-dashboard.html"><i class="bi-bar-chart"></i> Pipeline</a>
-          </div>
+          <div class="du-hero-actions d-flex flex-wrap gap-2 align-items-center" data-disaster-desk-nav data-current="governor" aria-label="Disaster desk pages"></div>
         </div>
       </div>
     </header>
@@ -42,8 +37,9 @@
       <div class="alert alert-secondary small mb-3" role="note">
         Federal DR / EM / FM rows are pulled from <strong>live OpenFEMA</strong> on the same schedule as the disaster feed
         (daily ingest, <code>npm run refresh-disasters</code>, and <code>POST /api/disasters/refresh</code>).
-        Use <strong>Sync OpenFEMA</strong> to refresh now. Add real governor executive orders with <strong>Add</strong>.
-        Edits stay on this desk and do not change FEMA or Policy Desk.
+        FEMA rows are read-only except for notes. Governor executive orders are entered by staff after sign-in.
+        <strong>Loans</strong> counts pipeline loans in the declared areas, whichever assistance type applies there.
+        Changes here do not affect FEMA or Policy Desk.
       </div>
 
       <div class="card shadow-sm mb-3">
@@ -69,8 +65,9 @@
             </div>
             <div class="col-md-4 d-flex flex-wrap gap-2">
               <button type="button" class="btn btn-outline-primary" id="gdRefreshBtn"><i class="bi-arrow-clockwise"></i> Refresh</button>
-              <button type="button" class="btn btn-primary" id="gdSyncBtn" title="Pull live OpenFEMA declarations"><i class="bi-cloud-download"></i> Sync OpenFEMA</button>
-              <button type="button" class="btn btn-success" id="gdAddBtn"><i class="bi-plus-lg"></i> Add</button>
+              <button type="button" class="btn btn-primary d-none" id="gdSyncBtn" title="Pull live OpenFEMA declarations"><i class="bi-cloud-download"></i> Sync OpenFEMA</button>
+              <button type="button" class="btn btn-success d-none" id="gdAddBtn"><i class="bi-plus-lg"></i> Add</button>
+              <button type="button" class="btn btn-outline-secondary d-none" id="gdSignInBtn"><i class="bi-lock"></i> Sign in to edit</button>
             </div>
           </div>
           <div class="small text-muted mt-2" id="gdStatus" role="status">Loading…</div>
@@ -87,13 +84,15 @@
                 <th scope="col">Kind</th>
                 <th scope="col">ID</th>
                 <th scope="col">Incident</th>
-                <th scope="col">Began</th>
+                <th scope="col">Incident period</th>
+                <th scope="col">FEMA assistance</th>
                 <th scope="col">Areas</th>
+                <th scope="col" class="text-end">Loans</th>
                 <th scope="col" class="text-end">Actions</th>
               </tr>
             </thead>
             <tbody id="gdTableBody">
-              <tr><td colspan="8" class="text-muted text-center py-4">Loading…</td></tr>
+              <tr><td colspan="10" class="text-muted text-center py-4">Loading…</td></tr>
             </tbody>
           </table>
         </div>
@@ -109,6 +108,7 @@
           </div>
           <div class="modal-body">
             <input type="hidden" id="gdEditId" value="" />
+            <p class="small text-muted d-none" id="gdEditFemaNote">This row comes from FEMA and is refreshed on every sync. Only your notes can be changed.</p>
             <div class="row g-3">
               <div class="col-md-4">
                 <label class="form-label" for="gdEditKind">Kind</label>
@@ -127,13 +127,17 @@
                 <label class="form-label" for="gdEditDeclared">Declared date</label>
                 <input type="date" class="form-control" id="gdEditDeclared" required />
               </div>
-              <div class="col-md-6">
+              <div class="col-md-4">
                 <label class="form-label" for="gdEditDeclId">Declaration ID</label>
                 <input type="text" class="form-control" id="gdEditDeclId" placeholder="EO 26-227 or DR-4955-FL" />
               </div>
-              <div class="col-md-6">
+              <div class="col-md-4">
                 <label class="form-label" for="gdEditBegin">Incident begin</label>
                 <input type="date" class="form-control" id="gdEditBegin" />
+              </div>
+              <div class="col-md-4">
+                <label class="form-label" for="gdEditEnd">Incident end</label>
+                <input type="date" class="form-control" id="gdEditEnd" />
               </div>
               <div class="col-12">
                 <label class="form-label" for="gdEditTitle">Incident title</label>
@@ -166,6 +170,7 @@
     <script src="/shared/modern-navbar.js"></script>
     <script src="/shared/dark-mode.js"></script>
     <script src="/shared/encompass-dark-mode.js"></script>
+    <script src="/shared/finance-write-auth.js"></script>
     <script src="/finance/js/disasters-governor-declarations.js"></script>
   </body>
 </html>

@@ -817,6 +817,15 @@ body.du-page {
   box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.35);
 }
 
+.source-chip.freshness-error .freshness-dot {
+  background: #dc2626;
+  box-shadow: 0 0 0 2px rgba(220, 38, 38, 0.35);
+}
+
+.ag-row.disaster-expired {
+  opacity: 0.72;
+}
+
 .source-chip.freshness-off .freshness-dot {
   background: var(--du-fresh-off);
 }

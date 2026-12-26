@@ -196,7 +196,7 @@ describe('hazard-webcam-ingest normalizers', () => {
       lng: -162.7,
       state_abbr: 'AK',
       image_url: 'https://images.example/coldbay-n.jpg',
-      hazard_types: ['aviation', 'weather', 'hazard'],
+      hazard_types: ['aviation', 'weather', 'hazard', 'coastal'],
     });
   });
 

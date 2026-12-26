@@ -567,6 +567,7 @@
             }
         }
     </style>
+    <script src="/finance/js/disaster-desk-nav.js" defer></script>
 </head>
 <body>
     <!-- Pipeline Analyst Loading Overlay -->
@@ -615,14 +616,7 @@
                     <div>
                         <h1 class="h2 mb-1">Loan Pipeline Ops Triage</h1>
                         <p class="text-muted mb-2">Monitor FEMA and flood ops triage across your loan portfolio — not a loss probability.</p>
-                        <nav class="d-flex flex-wrap gap-2" aria-label="Disaster desk pages">
-                            <a class="btn btn-outline-secondary btn-sm" href="disasters-unified.html"><i class="bi bi-arrow-left"></i> Unified Disasters</a>
-                            <a class="btn btn-outline-secondary btn-sm" href="disasters-hurricanes.html"><i class="bi bi-hurricane"></i> Hurricanes</a>
-                            <a class="btn btn-outline-secondary btn-sm" href="/finance/disaster-policy/"><i class="bi bi-clipboard2-check"></i> Policy Desk</a>
-                            <a class="btn btn-outline-secondary btn-sm" href="disasters-webcams.html"><i class="bi bi-camera-video"></i> Webcams</a>
-                            <a class="btn btn-outline-secondary btn-sm" href="disasters-encompass-map.html"><i class="bi bi-geo-alt"></i> Proximity map</a>
-                            <a class="btn btn-outline-secondary btn-sm" href="/disaster-impact-graph.html" title="Persisted graph — as-of reseed, not live /near"><i class="bi bi-diagram-3"></i> Impact Graph</a>
-                        </nav>
+                        <nav class="d-flex flex-wrap gap-2" data-disaster-desk-nav data-current="pipeline" data-btn-class="btn btn-outline-secondary btn-sm" aria-label="Disaster desk pages"></nav>
                     </div>
                     <div class="d-flex flex-wrap gap-2">
                         <button class="btn btn-primary" onclick="generateTestLoans()">

@@ -123,7 +123,7 @@ describe('Unified Disasters Reload Grid (clearDisastersGridFiltersAndData + appl
   const ingestPath = path.resolve(__dirname, '../../public/finance/js/disasters-unified/ingest.js');
   const gridPath = path.resolve(__dirname, '../../public/finance/js/disasters-unified/grid.js');
 
-  test('applyFiltersNow wipes all form filters, grid column/quick filters, current rows, and reloads fresh USA scope', () => {
+  test('applyFiltersNow (Reload grid) keeps the current view; clearDisastersGridFiltersAndData resets grid state', () => {
     const jqValues = {
       '#stateInput': 'CA',
       '#countyInput': 'Los Angeles',
@@ -243,19 +243,29 @@ describe('Unified Disasters Reload Grid (clearDisastersGridFiltersAndData + appl
 
     sandbox.applyFiltersNow();
 
-    expect(jqValues['#stateInput']).toBe('');
-    expect(jqValues['#countyInput']).toBe('');
-    expect(jqValues['#disastersQuickFilter']).toBe('');
-    expect(sourceOptionsSelected).toBe(true);
-    expect(eventOptionsSelected).toBe(false);
-    expect(jqValues['#eventInput']).toEqual([]);
+    // Reload grid keeps the current place, filters, and rows; it re-syncs chips and reloads.
+    expect(jqValues['#stateInput']).toBe('CA');
+    expect(jqValues['#countyInput']).toBe('Los Angeles');
+    expect(jqValues['#disastersQuickFilter']).toBe('wildfire');
+    expect(jqValues['#sourceInput']).toEqual(['fema']);
+    expect(jqValues['#eventInput']).toEqual(['wildfire']);
+    expect(gridCalls.filterModel).toEqual({ state: { filter: 'CA' } });
+    expect(gridCalls.quickFilterText).toBe('wildfire');
+    expect(gridCalls.rowData).toEqual([{ title: 'Old row' }]);
+    expect(sandbox.activeHotspotKey).toBe('Los Angeles|CA');
+    expect(sandbox.nwsGridFilterActive).toBe(true);
+    expect(sandbox.majorNowFilterActive).toBe(true);
+    expect(sandbox.selectedDisasterObj).toEqual({ id: 1, title: 'Palisades Fire' });
+    expect(sandbox.duGeoLoadScope).toBe('county');
+    expect(loadDisastersCalled).toBe(true);
+
+    // Explicit reset clears grid-level filters, selection, and loaded rows.
+    sandbox.clearDisastersGridFiltersAndData();
 
     expect(gridCalls.filterModel).toBeNull();
     expect(gridCalls.quickFilterText).toBe('');
     expect(gridCalls.rowData).toEqual([]);
     expect(gridCalls.deselected).toBe(true);
-    expect(gridCalls.filterChanged).toBe(true);
-
     expect(sandbox.activeHotspotKey).toBeNull();
     expect(sandbox.activeHotspot).toBeNull();
     expect(sandbox.nwsGridFilterActive).toBe(false);
@@ -266,14 +276,8 @@ describe('Unified Disasters Reload Grid (clearDisastersGridFiltersAndData + appl
     expect(sandbox.selectedDisasterObj).toBeNull();
     expect(sandbox.lastGridRows).toEqual([]);
     expect(sandbox.lastLoadedDisasterRows).toEqual([]);
-    expect(sandbox.duStateDisasterRows).toEqual([]);
-    expect(sandbox.duGeoLoadScope).toBe('usa');
-    expect(sandbox.duSelectedGeoState).toBeNull();
-    expect(sandbox.duSelectedGeoCounty).toBeNull();
     expect(elements.duHotspotSearchInput.value).toBe('');
     expect(elements.duShowNwsInGrid.checked).toBe(false);
-    expect(elements.duGeoActiveCrumb.textContent).toBe('United States');
-    expect(loadDisastersCalled).toBe(true);
   });
 });
 

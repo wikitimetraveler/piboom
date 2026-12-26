@@ -17,6 +17,7 @@
     <link rel="stylesheet" href="/finance/css/disaster-ai-scan-card.css" />
     <script src="https://cdn.jsdelivr.net/gh/davidshimjs/qrcodejs@gh-pages/qrcode.min.js"></script>
     <script src="/shared/js/open-suite-bar.js" defer></script>
+    <script src="/finance/js/disaster-desk-nav.js" defer></script>
   </head>
   <body class="du-page ht-page">
     <modern-navbar></modern-navbar>
@@ -35,15 +36,7 @@
             </p>
             <span id="htModeBadge" class="ht-badge-replay" role="status">Replay Simulation Mode</span>
           </div>
-          <div class="du-hero-actions d-flex flex-wrap gap-2 align-items-center" aria-label="Disaster desk pages">
-            <a class="btn btn-outline-light btn-sm" href="disasters-unified.html"><i class="bi-arrow-left"></i> Unified Disasters</a>
-            <a class="btn btn-outline-light btn-sm" href="disasters-governor-declarations.html" title="Editable governor SoE and FEMA DR/EM/FM list"><i class="bi-megaphone"></i> Governor declarations</a>
-            <a class="btn btn-outline-light btn-sm" href="/finance/disaster-policy/" title="Declare a Declared Disaster or a Pending Natural Disaster hold"><i class="bi-clipboard2-check"></i> Policy Desk</a>
-            <a class="btn btn-outline-light btn-sm" href="disasters-webcams.html"><i class="bi-camera-video"></i> Webcams</a>
-            <a class="btn btn-outline-light btn-sm" href="disasters-encompass-map.html"><i class="bi-geo-alt"></i> Proximity map</a>
-            <a class="btn btn-outline-light btn-sm" href="/disaster-impact-graph.html" title="Persisted graph — as-of reseed, not live /near"><i class="bi-diagram-3"></i> Impact Graph</a>
-            <a class="btn btn-outline-light btn-sm" href="pipeline-risk-dashboard.html"><i class="bi-bar-chart"></i> Pipeline</a>
-          </div>
+          <div class="du-hero-actions d-flex flex-wrap gap-2 align-items-center" data-disaster-desk-nav data-current="hurricanes" aria-label="Disaster desk pages"></div>
         </div>
 
         <div class="row g-2 du-stats-row du-stats-row--compact mt-3" id="htKpis" aria-label="Storm KPIs">

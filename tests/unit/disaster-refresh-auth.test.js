@@ -6,7 +6,13 @@
  * Loaded by public/finance/disasters-unified.html.
  */
 import { jest } from '@jest/globals';
-import { requireDisasterRefreshAccess, getBearerToken, isLocalDisasterRefreshRequest } from '../../lib/disaster-refresh-auth.js';
+import {
+  requireDisasterRefreshAccess,
+  requireDisasterWriteAccess,
+  getBearerToken,
+  isLocalDisasterRefreshRequest,
+} from '../../lib/disaster-refresh-auth.js';
+import { createFinanceWriteToken } from '../../lib/finance-session.js';
 
 const createRes = () => {
   const res = {};
@@ -145,6 +151,57 @@ describe('disaster-refresh-auth', () => {
       expect(isLocalDisasterRefreshRequest({ headers: {}, ip: '127.0.0.1' })).toBe(true);
       expect(isLocalDisasterRefreshRequest({ headers: {}, ip: '::1' })).toBe(true);
       expect(isLocalDisasterRefreshRequest({ headers: { 'x-forwarded-for': '203.0.113.1' }, ip: '10.0.0.1' })).toBe(false);
+    });
+  });
+
+  describe('requireDisasterWriteAccess', () => {
+    test('returns 401 when neither finance session cookie nor refresh token is present', () => {
+      delete process.env.DISASTER_REFRESH_TOKEN;
+      const next = jest.fn();
+      const req = { headers: {}, ip: '127.0.0.1' };
+      const res = createRes();
+
+      requireDisasterWriteAccess(req, res, next);
+
+      expect(next).not.toHaveBeenCalled();
+      expect(res.status).toHaveBeenCalledWith(401);
+      expect(res.json).toHaveBeenCalledWith(expect.objectContaining({ success: false, code: 'AUTH_REQUIRED' }));
+    });
+
+    test('rejects the page-gate cookie, which anyone can set', () => {
+      delete process.env.DISASTER_REFRESH_TOKEN;
+      const next = jest.fn();
+      const req = { headers: { cookie: 'dc_finance_session=1' }, ip: '203.0.113.10' };
+      const res = createRes();
+
+      requireDisasterWriteAccess(req, res, next);
+
+      expect(next).not.toHaveBeenCalled();
+      expect(res.status).toHaveBeenCalledWith(401);
+    });
+
+    test('allows the signed write cookie issued at sign-in', () => {
+      delete process.env.DISASTER_REFRESH_TOKEN;
+      const next = jest.fn();
+      const req = { headers: { cookie: `dc_finance_write=${createFinanceWriteToken()}` }, ip: '203.0.113.10' };
+      const res = createRes();
+
+      requireDisasterWriteAccess(req, res, next);
+
+      expect(next).toHaveBeenCalled();
+      expect(res.status).not.toHaveBeenCalled();
+    });
+
+    test('allows valid DISASTER_REFRESH_TOKEN header when configured', () => {
+      process.env.DISASTER_REFRESH_TOKEN = 'ops-token-123';
+      const next = jest.fn();
+      const req = { headers: { authorization: 'Bearer ops-token-123' }, ip: '203.0.113.10' };
+      const res = createRes();
+
+      requireDisasterWriteAccess(req, res, next);
+
+      expect(next).toHaveBeenCalled();
+      expect(res.status).not.toHaveBeenCalled();
     });
   });
 });

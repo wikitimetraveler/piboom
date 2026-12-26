@@ -1,0 +1,235 @@
+{
+  "brand": {
+    "name": "Savy's Spin City",
+    "tagline": "Flip a machine. Hear the cycle. Meet Mae on Harbor.",
+    "guideName": "Mae",
+    "guideTitle": "Floor lead & cycle gossip",
+    "guidePortrait": "/laundry/assets/mae-portrait.svg",
+    "welcomeScript": "Hey! I'm Mae — welcome to Savy's Spin City. Seven machines on the floor, six counter services, and a cycle pager so you can step out. Flip a card, start a timer, or ask me in chat.",
+    "hours": "6:00 AM – 10:00 PM daily",
+    "lastWash": "9:00 PM"
+  },
+  "shop": {
+    "name": "Savy's Spin City",
+    "signImage": "/laundry/assets/spin-city-sign.svg",
+    "signImages": [
+      {
+        "src": "/laundry/assets/spin-city-sign.svg",
+        "alt": "Savy's Spin City sign"
+      }
+    ],
+    "address": "South Harbor near Kent, Santa Ana, CA 92704",
+    "crossStreets": "Harbor corridor beside Savy Donuts at 940 S Harbor Blvd",
+    "cityNote": "Prototype sister shop on the South Harbor corridor",
+    "phone": "",
+    "lat": 33.73508,
+    "lng": -117.92028,
+    "hours": "6:00 AM – 10:00 PM daily",
+    "note": "Prototype neighborhood laundry page for Savy's Spin City — washers, dryers, and Mae on the Harbor corridor next to Savy Donuts. This pin is a demo sister shop, not a live listing. Confirm a real storefront before you go.",
+    "mapsUrl": "https://www.google.com/maps/search/?api=1&query=940+S+Harbor+Blvd+Santa+Ana+CA+92704"
+  },
+  "machines": [
+    {
+      "id": "top-load",
+      "name": "Top-load washer",
+      "tagline": "The everyday workhorse",
+      "kind": "washer",
+      "cycleMinutes": 35,
+      "priceNote": "Demo price · quarters or card",
+      "tags": ["everyday", "cotton", "quick"],
+      "visual": { "body": "#d7eef5", "door": "#1b6f86", "accent": "#f0b429", "drum": "#8ec8d8" },
+      "history": "Top-load washers grew out of wringer machines that washed clothes in a tub, then squeezed water through rollers. Agitator and impeller top-loaders became the American laundromat default because a load can start fast and the lid is easy to reach. On a busy floor they still handle towels, jeans, and school clothes without a long soak.",
+      "howTo": "Sort lights and darks, leave a hand of space at the top, add detergent to the dispenser, close the lid, and start the cycle. Mae’s demo timer is 35 minutes.",
+      "avatarScript": "Top-load is the handshake of the floor — lid up, towels in, thirty-five minutes on the clock.",
+      "origin": {
+        "place": "United States home laundry rooms",
+        "year": "early 20th century",
+        "lat": 41.8781,
+        "lng": -87.6298,
+        "note": "Electric wringer and agitator washers spread through American homes, then into coin laundries."
+      }
+    },
+    {
+      "id": "front-load",
+      "name": "Front-load washer",
+      "tagline": "Tumble, don't twist",
+      "kind": "washer",
+      "cycleMinutes": 40,
+      "priceNote": "Demo price · quarters or card",
+      "tags": ["gentle", "efficient", "door"],
+      "visual": { "body": "#cfe8ef", "door": "#0e4f63", "accent": "#7ad0c4", "drum": "#9fd4e0" },
+      "history": "Front-load washers tumble clothes through a shallow pool of water instead of stirring them around a post. European households adopted the door-and-drum shape early; American laundromats added them when water and energy costs mattered and customers wanted a gentler wash for knits.",
+      "howTo": "Load loosely, use HE detergent only, latch the door until it clicks, and pick a warm or cold cycle. Demo timer: 40 minutes.",
+      "avatarScript": "Front-load tumbles the clothes — less water, quieter spin, forty minutes on Mae’s clock.",
+      "origin": {
+        "place": "European household laundry",
+        "year": "mid-20th century",
+        "lat": 52.52,
+        "lng": 13.405,
+        "note": "Door-and-drum washers became a European household standard before many U.S. laundromats added them."
+      }
+    },
+    {
+      "id": "triple-load",
+      "name": "Triple-load washer",
+      "tagline": "Comforters and week-of towels",
+      "kind": "washer",
+      "cycleMinutes": 45,
+      "priceNote": "Demo price · larger drum",
+      "tags": ["bulky", "comforter", "family"],
+      "visual": { "body": "#e4f4ea", "door": "#1f6b4a", "accent": "#f0b429", "drum": "#9ad4b4" },
+      "history": "As households washed fewer, larger loads, laundromats added high-capacity drums for comforters, sleeping bags, and a family’s towels. The triple-load machine is the floor’s answer to “this will not fit at home.”",
+      "howTo": "One bulky item or a packed towel load. Do not overstuff — the drum still needs room to tumble. Demo timer: 45 minutes.",
+      "avatarScript": "Triple-load is for the comforter that never fits at home. Give it room, then give it forty-five minutes.",
+      "origin": {
+        "place": "U.S. self-service laundromats",
+        "year": "late 20th century",
+        "lat": 34.0522,
+        "lng": -118.2437,
+        "note": "High-capacity drums arrived as laundromats competed on bulky loads, not just everyday baskets."
+      }
+    },
+    {
+      "id": "standard-dryer",
+      "name": "Standard dryer",
+      "tagline": "Warm air, steady tumble",
+      "kind": "dryer",
+      "cycleMinutes": 30,
+      "priceNote": "Demo price · timed dry",
+      "tags": ["timed", "everyday", "lint"],
+      "visual": { "body": "#f7ead2", "door": "#8a4b12", "accent": "#e07a3d", "drum": "#f0c48a" },
+      "history": "Before electric dryers, clothes finished on lines, racks, and radiators. Commercial tumble dryers put heated air and a turning drum on a timer, which is why laundromat dry time is sold by the minute. Clean the lint screen first — airflow is the whole machine.",
+      "howTo": "Shake out the load, clean the lint screen, set 30 minutes, and check halfway if the load is mixed. Demo timer: 30 minutes.",
+      "avatarScript": "Standard dryer: lint screen first, then thirty minutes of warm tumble.",
+      "origin": {
+        "place": "United States appliance makers",
+        "year": "1930s–1940s",
+        "lat": 41.4993,
+        "lng": -81.6944,
+        "note": "Electric tumble dryers moved from novelty to laundry-room staple in the mid-20th century."
+      }
+    },
+    {
+      "id": "high-heat-dryer",
+      "name": "High-heat dryer",
+      "tagline": "Towels that still feel damp",
+      "kind": "dryer",
+      "cycleMinutes": 35,
+      "priceNote": "Demo price · hotter drum",
+      "tags": ["towels", "denim", "hot"],
+      "visual": { "body": "#f8e0d0", "door": "#9a3412", "accent": "#fb923c", "drum": "#fdba74" },
+      "history": "Heavy cotton holds water. Laundromats added hotter, longer dryer programs so towels and denim could finish in one visit. High heat is for sturdy fabric — not for athletic wear or anything with a low-iron care label.",
+      "howTo": "Towels, jeans, and sweatshirts only. Check care labels. Demo timer: 35 minutes.",
+      "avatarScript": "High-heat is for towels and denim. If the label says low, pick the delicate dryer instead.",
+      "origin": {
+        "place": "Commercial laundromat floors",
+        "year": "late 20th century",
+        "lat": 32.7767,
+        "lng": -96.797,
+        "note": "Timed high-heat banks became a laundromat staple for towels and work clothes."
+      }
+    },
+    {
+      "id": "delicate-dryer",
+      "name": "Delicate dryer",
+      "tagline": "Low heat, longer patience",
+      "kind": "dryer",
+      "cycleMinutes": 40,
+      "priceNote": "Demo price · low heat",
+      "tags": ["low heat", "knits", "care label"],
+      "visual": { "body": "#ece7f8", "door": "#5b4b8a", "accent": "#c4b5fd", "drum": "#ddd6fe" },
+      "history": "Synthetic knits and printed tees shrink or glaze under high heat. A low-heat dryer trades speed for fabric life. On a laundromat floor it is the machine Mae points to when a care label shows a dotted square.",
+      "howTo": "Knits, activewear, and anything labeled tumble dry low. Demo timer: 40 minutes.",
+      "avatarScript": "Delicate dryer is low heat and a little more time — kinder to knits and printed tees.",
+      "origin": {
+        "place": "Care-label era apparel",
+        "year": "1970s onward",
+        "lat": 40.7128,
+        "lng": -74.006,
+        "note": "Permanent-care labels taught customers to match dryer heat to the fabric, not just the clock."
+      }
+    },
+    {
+      "id": "card-pay-washer",
+      "name": "Card-pay washer",
+      "tagline": "Tap, don't hunt for quarters",
+      "kind": "washer",
+      "cycleMinutes": 35,
+      "priceNote": "Demo price · card or tap",
+      "tags": ["card", "tap", "modern"],
+      "visual": { "body": "#dbeafe", "door": "#1d4ed8", "accent": "#93c5fd", "drum": "#bfdbfe" },
+      "history": "Coin slides defined the first laundromats. Card readers and tap-to-pay arrived when customers stopped carrying rolls of quarters. The wash is the same; the start button just listens for a card instead of a coin drop.",
+      "howTo": "Load the drum, tap or insert a card, choose the cycle, and start. Demo timer: 35 minutes.",
+      "avatarScript": "Card-pay washer — same drum as the others, just a tap instead of a pocket of quarters.",
+      "origin": {
+        "place": "U.S. laundromat payment upgrades",
+        "year": "2000s–2010s",
+        "lat": 47.6062,
+        "lng": -122.3321,
+        "note": "Card and app pay replaced coin slides as laundromats modernized the start of a cycle."
+      }
+    }
+  ],
+  "services": [
+    {
+      "id": "wash-fold",
+      "name": "Wash and fold",
+      "tagline": "Drop the bag, pick up the stack",
+      "tags": ["drop-off", "folded", "counter"],
+      "visual": { "body": "#d7eef5", "door": "#1b6f86", "accent": "#f0b429" },
+      "history": "Wash-and-fold turned the laundromat from a room of machines into a counter service. Customers leave a weighed bag; attendants wash, dry, and fold. It is the service for people who want the machines without spending the afternoon.",
+      "howTo": "Bag lights and darks separately if you can. Demo counter hours follow the shop clock. Ask Mae for the prototype drop-off window.",
+      "avatarScript": "Wash and fold is the counter service — drop the bag, come back to a stack."
+    },
+    {
+      "id": "detergent",
+      "name": "Detergent vending",
+      "tagline": "Forgot the soap? The wall has a box",
+      "tags": ["soap", "sheets", "vending"],
+      "visual": { "body": "#e4f4ea", "door": "#1f6b4a", "accent": "#7ad0c4" },
+      "history": "Laundromat vending grew with self-service: single-load detergent, dryer sheets, and bleach so a customer could arrive with only a basket. HE machines need HE soap — Mae will say that twice.",
+      "howTo": "Use HE detergent in front-load machines. One box is one load.",
+      "avatarScript": "Forgot soap? The vending wall has single-load boxes. Front-loaders want HE detergent."
+    },
+    {
+      "id": "change",
+      "name": "Change machine",
+      "tagline": "Bills in, quarters out",
+      "tags": ["quarters", "bills", "coin"],
+      "visual": { "body": "#f7ead2", "door": "#8a4b12", "accent": "#f0b429" },
+      "history": "Coin laundries needed a change machine as much as they needed washers. Even with card-pay drums, some older machines and vending boxes still want quarters.",
+      "howTo": "Feed bills flat. If the machine is dark, ask the floor lead — this prototype page does not take real payment.",
+      "avatarScript": "Change machine is still on the wall for the drums that want quarters."
+    },
+    {
+      "id": "folding",
+      "name": "Folding tables",
+      "tagline": "The last stop before the basket",
+      "tags": ["fold", "tables", "finish"],
+      "visual": { "body": "#dbeafe", "door": "#1d4ed8", "accent": "#93c5fd" },
+      "history": "A laundromat is a factory line: wash, dry, fold, leave. Long tables in the middle of the floor exist so hot clothes do not go back into a hamper in a wrinkled pile.",
+      "howTo": "Fold as soon as the dryer stops. Warm clothes crease less, and the next customer needs the table.",
+      "avatarScript": "Fold while the clothes are still warm — the table is part of the cycle."
+    },
+    {
+      "id": "carts",
+      "name": "Laundry carts",
+      "tagline": "Basket on wheels",
+      "tags": ["cart", "carry", "floor"],
+      "visual": { "body": "#ece7f8", "door": "#5b4b8a", "accent": "#c4b5fd" },
+      "history": "Wire carts let one person move three machines’ worth of wet clothes without a second trip to the car. They are shared tools — park them by the tables, not in the aisle.",
+      "howTo": "Take a cart, move the wet load, return the cart. Do not leave it blocking a dryer door.",
+      "avatarScript": "Grab a cart for the wet load, then park it back by the tables."
+    },
+    {
+      "id": "cycle-pager",
+      "name": "Cycle pager",
+      "tagline": "Start the drum, step outside",
+      "tags": ["timer", "notify", "wait"],
+      "visual": { "body": "#f8e0d0", "door": "#9a3412", "accent": "#fb923c" },
+      "history": "Restaurant pagers taught people they could leave a counter and still get called back. A laundromat cycle pager does the same job with a clock: start the machine, walk to Savy for a donut, and get a buzz when the drum stops.",
+      "howTo": "Use the pager on this page: pick a machine, start the demo timer, and allow notifications if the browser asks.",
+      "avatarScript": "Start a cycle pager, step out, and I’ll buzz this page when the demo timer ends."
+    }
+  ]
+}

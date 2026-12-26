@@ -181,7 +181,9 @@ function initDuSectionCards() {
   ['collapseCommandDeck', 'collapseRiskIntel', 'collapseSpreadsheet', 'collapseEncompassMap', 'collapseLoans'].forEach((sectionId) => {
     const el = document.getElementById(sectionId);
     if (!el) return;
-    const step = (sectionId === 'collapseLoans' || sectionId === 'collapseEncompassMap' || sectionId === 'collapseSpreadsheet') ? 3 : 2;
+    const step = (sectionId === 'collapseLoans' || sectionId === 'collapseEncompassMap')
+      ? 4
+      : (sectionId === 'collapseSpreadsheet' ? 3 : 2);
     updateDuSectionHeaderState(sectionId, el.classList.contains('show'));
     el.addEventListener('shown.bs.collapse', () => {
       updateDuSectionHeaderState(sectionId, true);
@@ -204,7 +206,7 @@ function initDuSectionCards() {
     });
   });
 
-  syncDuWorkflowPill(2);
+  syncDuWorkflowPill(duCountyIntelLoaded ? 2 : 1);
 }
 
 function duBsCollapseShow(el) {
@@ -536,7 +538,7 @@ function revealDisasterSelectionPanels() {
   // Loans last so Graph DB show cannot leave the loans card hidden / inactive.
   expandDuLoansSection();
   setDuSectionPillActive('collapseLoans');
-  syncDuWorkflowPill(3);
+  syncDuWorkflowPill(4);
   setTimeout(() => {
     refreshDisastersGridLayout();
     refreshEncompassLoansGridLayout();
@@ -878,7 +880,7 @@ function selectDisaster(disasterData, disasterObj) {
   highlightSelectedDisasterInGrid(disasterObj);
   if (typeof focusMapOnDisaster === 'function') focusMapOnDisaster(disasterObj);
 
-  // Loans first (and before Graph DB panel work) so selection always refreshes mocked loans.
+  // Loans first (and before Graph DB panel work) so selection always refreshes sample loans.
   loadLoansForDisaster(disasterObj, selectedDisasterRow);
   loadNearbyCamerasForDisaster(disasterObj, selectedDisasterRow);
   loadNearbyWeatherAlertsForDisaster(disasterObj, selectedDisasterRow);
@@ -923,7 +925,7 @@ async function loadLoansForDisaster(disasterObj, disasterData) {
     setEncompassLoansGridRows([]);
     lastAffectedLoans = [];
     lastLoanFilterMeta = null;
-    $('#encompassLoansSubtitle').text('Selected disaster has no state — cannot match mocked loans.');
+    $('#encompassLoansSubtitle').text('Selected disaster has no state — cannot match sample loans.');
     setDashboardStatus('Selected disaster has no state — cannot load loans.', 'warning');
     return;
   }
@@ -971,7 +973,7 @@ async function loadLoansForDisaster(disasterObj, disasterData) {
       setEncompassLoansGridRows([]);
       lastAffectedLoans = [];
       lastLoanFilterMeta = null;
-      $('#encompassLoansSubtitle').text('Failed to load mocked loans — try again.');
+      $('#encompassLoansSubtitle').text('Failed to load sample loans — try again.');
     }
     updateSelectionContextStrip();
     refreshAIContext();
@@ -981,7 +983,7 @@ async function loadLoansForDisaster(disasterObj, disasterData) {
     setEncompassLoansGridRows([]);
     lastAffectedLoans = [];
     lastLoanFilterMeta = null;
-    $('#encompassLoansSubtitle').text('Failed to load mocked loans — try again.');
+    $('#encompassLoansSubtitle').text('Failed to load sample loans — try again.');
   }
 }
 
@@ -1251,7 +1253,7 @@ function updateSelectionContextStrip() {
   const location = [county, state].filter(Boolean).join(', ');
   const loanLine = lastLoanFilterMeta
     ? DisasterLoanFilters.formatLoanFilterSubtitle(lastLoanFilterMeta, lastAffectedLoans.length)
-    : `${lastAffectedLoans.length} mocked loan(s)`;
+    : `${lastAffectedLoans.length} sample loan(s)`;
   const camLine = lastNearbyCameras.length
     ? `${lastNearbyCameras.length} fire camera(s)`
     : 'No cameras in range';
@@ -1326,10 +1328,10 @@ function updateSelectionContextStrip() {
     <li><button type="button" class="dropdown-item" id="duStripProcessorBtn"><i class="bi bi-robot me-1"></i>Processor expert</button></li>
     <li><hr class="dropdown-divider"></li>
     <li><button type="button" class="dropdown-item" id="duStripFullscreenMapBtn"><i class="bi bi-fullscreen me-1"></i>Open fullscreen map</button></li>
-    <li><a class="dropdown-item" id="duStripPolicyDeskLink" href="/finance/disaster-policy/"><i class="bi bi-clipboard2-check me-1"></i>Policy Desk (prefill link)</a></li>
+    <li><a class="dropdown-item" id="duStripPolicyDeskLink" href="/finance/disaster-policy/" title="Credit Admin Declared / Pending policy desk (Sign-in required)"><i class="bi bi-clipboard2-check me-1"></i>Policy Desk (prefill link) <i class="bi bi-lock-fill ms-1 opacity-75" style="font-size:0.75em" aria-hidden="true"></i></a></li>
     <li><a class="dropdown-item" href="disasters-hurricanes.html"><i class="bi bi-hurricane me-1"></i>Hurricane Tracker</a></li>
     <li><a class="dropdown-item" href="disasters-webcams.html"><i class="bi bi-camera-video me-1"></i>Hazard webcams</a></li>
-    <li><a class="dropdown-item" href="pipeline-risk-dashboard.html"><i class="bi bi-graph-up me-1"></i>FEMA pipeline ops triage</a></li>
+    <li><a class="dropdown-item" href="pipeline-risk-dashboard.html" title="Loan pipeline FEMA ops triage (Sign-in required)"><i class="bi bi-graph-up me-1"></i>FEMA pipeline ops triage <i class="bi bi-lock-fill ms-1 opacity-75" style="font-size:0.75em" aria-hidden="true"></i></a></li>
     <li><a class="dropdown-item" href="/disaster-impact-graph.html" title="Persisted graph NEAR — as-of reseed (seeded_at), not live distance"><i class="bi bi-diagram-3 me-1"></i>Impact Graph <span class="text-muted small">(as-of reseed)</span></a></li>
   </ul>`;
   actions.appendChild(overflow);
@@ -1355,7 +1357,7 @@ function updateKmlExportButtons() {
   const ready = !!selectedDisasterObj
     && window.DisasterKmlExport?.canExportCinematicKml?.({ disaster: selectedDisasterObj });
   const title = ready
-    ? `Export Google Earth KML (${lastAffectedLoans.length} mocked loans, ${lastNearbyCameras.length} webcams)`
+    ? `Export Google Earth KML (${lastAffectedLoans.length} sample loans, ${lastNearbyCameras.length} webcams)`
     : 'Select a disaster in the grid first';
   ['duExportCinematicKmlToolbarBtn', 'duExportCinematicKmlLoansBtn'].forEach((id) => {
     const btn = document.getElementById(id);

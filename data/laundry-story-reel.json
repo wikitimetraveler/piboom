@@ -1,0 +1,83 @@
+{
+  "id": "spin-city-mae-highlight-reel",
+  "title": "Savy's Spin City with Mae",
+  "portrait": "/laundry/assets/mae-portrait.svg",
+  "voice": "en-US-Neural2-F",
+  "pitch": 1.5,
+  "speakingRate": 1.04,
+  "scenes": [
+    {
+      "id": "open",
+      "kicker": "HyperFrame",
+      "title": "Meet Spin City",
+      "copy": "I’m Mae — flip a machine, hear the cycle, and find the Harbor pin.",
+      "narration": "Hey! I’m Mae. Welcome to Savy's Spin City — a playful tour of the Harbor laundry floor.",
+      "anchor": "scHero",
+      "spotlight": ".sc-hero-orb",
+      "action": "spinHero",
+      "durationMs": 5200
+    },
+    {
+      "id": "mae",
+      "kicker": "Your guide",
+      "title": "Mae on the floor",
+      "copy": "Hear my welcome anytime — or keep touring with me.",
+      "narration": "That’s me in the dock. Tap Hear welcome, or stick with the reel.",
+      "anchor": "scGuide",
+      "spotlight": "#scGuide",
+      "durationMs": 4600
+    },
+    {
+      "id": "floor",
+      "kicker": "The floor",
+      "title": "Seven machines",
+      "copy": "Washers and dryers — flip a card for the cycle.",
+      "narration": "Seven machines on the floor: top-load, front-load, triple-load, three dryers, and a card-pay washer. Flip a card for how to run it.",
+      "anchor": "scFloor",
+      "spotlight": "#scMachineGrid .sc-card",
+      "action": "flipFirstMachine",
+      "durationMs": 6200
+    },
+    {
+      "id": "services",
+      "kicker": "Counter",
+      "title": "Six services",
+      "copy": "Wash and fold, vending, carts, and the cycle pager.",
+      "narration": "Six services ride along — wash and fold, detergent, change, tables, carts, and the cycle pager.",
+      "anchor": "scServices",
+      "spotlight": "#scServiceGrid .sc-card",
+      "action": "unflipCards",
+      "durationMs": 5000
+    },
+    {
+      "id": "pager",
+      "kicker": "Pager",
+      "title": "Cycle timer",
+      "copy": "Start a demo clock and get a buzz when the drum stops.",
+      "narration": "The cycle pager is the wait trick — start a demo timer, step out, and this page will buzz you when time is up.",
+      "anchor": "scPager",
+      "spotlight": "#scPager",
+      "durationMs": 5200
+    },
+    {
+      "id": "shop",
+      "kicker": "Harbor",
+      "title": "Find the pin",
+      "copy": "Prototype sister shop on South Harbor, next to Savy Donuts.",
+      "narration": "The pin sits on South Harbor next to Savy Donuts. This is a prototype sister shop — confirm a real storefront before you go.",
+      "anchor": "scShop",
+      "spotlight": "#scShopMap",
+      "durationMs": 5400
+    },
+    {
+      "id": "ask",
+      "kicker": "Chat",
+      "title": "Ask Mae",
+      "copy": "Hours, cycles, or the Harbor pin? I’m in the dock and the chat bubble.",
+      "narration": "Ask me about a cycle, a care label, or finding the Harbor pin. See you on the floor!",
+      "anchor": "scGuide",
+      "spotlight": "#scAskMae",
+      "durationMs": 5000
+    }
+  ]
+}

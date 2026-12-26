@@ -43,6 +43,12 @@ function renderSourceDeckCounts(rows) {
 async function refreshSourceStatsFromApi() {
   const data = await getDisasterStats();
   const bySource = data?.bySource || [];
+  const sourceHealthRows = data?.sourceHealth || [];
+  const healthMap = {};
+  sourceHealthRows.forEach((row) => {
+    const k = normalizeSourceKeyForDeck(row.source);
+    if (k) healthMap[k] = row;
+  });
   let dbTotal = 0;
   bySource.forEach((row) => {
     const k = normalizeSourceKeyForDeck(row.source);
@@ -53,7 +59,13 @@ async function refreshSourceStatsFromApi() {
       el.textContent = `· ${row.count} DB`;
       el.hidden = false;
     }
+    if (k && !healthMap[k] && (row.last_success_at || row.last_error)) {
+      healthMap[k] = row;
+    }
   });
+  window.__lastSourceHealthMap = healthMap;
+  updateSourceFreshnessDots();
+  updateSourceHealthLine();
   if (dbTotal === 0) {
     setDashboardStatus(
       'Postgres has no disaster rows yet. Click Pull all sources to fetch live APIs into the database (takes a few minutes).',
@@ -63,16 +75,53 @@ async function refreshSourceStatsFromApi() {
   return dbTotal;
 }
 
+function formatAgeShort(iso) {
+  if (!iso) return null;
+  const ms = Date.now() - new Date(iso).getTime();
+  if (!Number.isFinite(ms) || ms < 0) return 'just now';
+  const mins = Math.round(ms / 60000);
+  if (mins < 1) return 'just now';
+  if (mins < 60) return `${mins}m ago`;
+  const hrs = Math.round(mins / 60);
+  if (hrs < 48) return `${hrs}h ago`;
+  return `${Math.round(hrs / 24)}d ago`;
+}
+
 function updateSourceFreshnessDots() {
   const counts = window.__lastSourceDeckCounts || {};
+  const healthMap = window.__lastSourceHealthMap || {};
+  const STALE_MS = 36 * 60 * 60 * 1000;
   document.querySelectorAll('#unifiedSourceChips .source-chip[data-source]').forEach((chip) => {
     const key = chip.getAttribute('data-source');
     if (!key) return;
-    chip.classList.remove('freshness-ok', 'freshness-warn', 'freshness-off');
+    chip.classList.remove('freshness-ok', 'freshness-warn', 'freshness-error', 'freshness-off');
     const active = chip.classList.contains('source-chip-active');
+    if (!active) {
+      chip.classList.add('freshness-off');
+      return;
+    }
+    const h = healthMap[key];
+    if (h) {
+      if (h.last_error) {
+        chip.classList.add('freshness-error');
+        chip.title = `${key.toUpperCase()} last pull failed: ${h.last_error}`;
+        return;
+      }
+      if (h.last_success_at) {
+        const ageMs = Date.now() - new Date(h.last_success_at).getTime();
+        const ageLabel = formatAgeShort(h.last_success_at);
+        if (Number.isFinite(ageMs) && ageMs > STALE_MS) {
+          chip.classList.add('freshness-warn');
+          chip.title = `${key.toUpperCase()} last refreshed ${ageLabel} (stale)`;
+        } else {
+          chip.classList.add('freshness-ok');
+          chip.title = `${key.toUpperCase()} last refreshed ${ageLabel}`;
+        }
+        return;
+      }
+    }
     const n = counts[key] || 0;
-    if (!active) chip.classList.add('freshness-off');
-    else if (n > 0) chip.classList.add('freshness-ok');
+    if (n > 0) chip.classList.add('freshness-ok');
     else chip.classList.add('freshness-warn');
   });
 }
@@ -81,18 +130,45 @@ function updateSourceHealthLine() {
   const el = document.getElementById('sourceHealthLine');
   if (!el) return;
   const counts = window.__lastSourceDeckCounts || {};
+  const healthMap = window.__lastSourceHealthMap || {};
   const activeChips = [...document.querySelectorAll('#unifiedSourceChips .source-chip-active[data-source]')];
-  const stale = activeChips
-    .map((c) => c.getAttribute('data-source'))
-    .filter((k) => k && (counts[k] || 0) === 0);
   if (!activeChips.length) {
     el.innerHTML = '<i class="bi bi-info-circle me-1"></i>Enable at least one source in the command deck.';
     return;
   }
-  if (stale.length) {
-    el.innerHTML = `<i class="bi bi-exclamation-triangle me-1"></i><span class="text-warning">Active but empty this load:</span> ${stale.map((s) => s.toUpperCase()).join(', ')} — try Refresh or widen filters.`;
+  const activeKeys = activeChips.map((c) => c.getAttribute('data-source')).filter(Boolean);
+  const errored = activeKeys.filter((k) => healthMap[k]?.last_error);
+  const STALE_MS = 36 * 60 * 60 * 1000;
+  const staleByAge = activeKeys.filter((k) => {
+    const ts = healthMap[k]?.last_success_at;
+    return ts && (Date.now() - new Date(ts).getTime()) > STALE_MS;
+  });
+  const latestSuccessMs = activeKeys.reduce((max, k) => {
+    const ts = healthMap[k]?.last_success_at;
+    if (!ts) return max;
+    const ms = new Date(ts).getTime();
+    return Number.isFinite(ms) && ms > max ? ms : max;
+  }, 0);
+
+  if (errored.length) {
+    const detail = errored.map((k) => `${k.toUpperCase()} (${healthMap[k].last_error})`).join('; ');
+    el.innerHTML = `<i class="bi bi-exclamation-octagon text-danger me-1"></i><span class="text-danger fw-semibold">Source pull error:</span> ${detail}`;
+    return;
+  }
+  if (staleByAge.length) {
+    el.innerHTML = `<i class="bi bi-exclamation-triangle text-warning me-1"></i><span class="text-warning">Stale feed (&gt;36h):</span> ${staleByAge.map((s) => s.toUpperCase()).join(', ')} — click Pull all sources.`;
+    return;
+  }
+  if (latestSuccessMs > 0) {
+    const ageLabel = formatAgeShort(new Date(latestSuccessMs).toISOString());
+    el.innerHTML = `<i class="bi bi-check-circle text-success me-1"></i>${activeKeys.length} source(s) active · latest ingest ${ageLabel}.`;
+    return;
+  }
+  const empty = activeKeys.filter((k) => (counts[k] || 0) === 0);
+  if (empty.length) {
+    el.innerHTML = `<i class="bi bi-info-circle me-1"></i>No ingest timestamps recorded yet; ${empty.map((s) => s.toUpperCase()).join(', ')} returned 0 rows in this view.`;
   } else {
-    el.innerHTML = `<i class="bi bi-check-circle text-success me-1"></i>${activeChips.length} source(s) reporting rows in the current grid.`;
+    el.innerHTML = `<i class="bi bi-check-circle text-success me-1"></i>${activeKeys.length} source(s) reporting rows in the current grid.`;
   }
 }
 
@@ -133,41 +209,9 @@ function applyFiltersNow() {
   clearTimeout(duFilterApplyTimer);
   duFilterApplyTimer = null;
 
-  $('#stateInput').val('');
-  $('#countyInput').val('');
-  $('#sourceInput option').prop('selected', true);
-  $('#eventInput option').prop('selected', false);
-  $('#eventInput').val([]);
   syncSourceChipsFromSelect();
-
-  if (typeof clearDisastersGridFiltersAndData === 'function') {
-    clearDisastersGridFiltersAndData();
-  }
-
-  if (typeof window.duGeoPickerReset === 'function') {
-    window.duGeoPickerReset();
-  }
-  duStateDisasterRows = [];
-  duSelectedGeoState = null;
-  duSelectedGeoCounty = null;
-  duGeoLoadScope = 'usa';
   duCountyIntelLoaded = true;
   duMultiPanelMode = true;
-
-  const crumb = document.getElementById('duGeoActiveCrumb');
-  if (crumb) {
-    crumb.textContent = 'United States';
-    crumb.hidden = false;
-  }
-  try {
-    const url = new URL(window.location.href);
-    url.searchParams.delete('state');
-    url.searchParams.delete('county');
-    url.searchParams.set('scope', 'usa');
-    url.searchParams.set('load', '1');
-    window.history.replaceState({}, '', url);
-  } catch (_) {}
-
   loadDisasters();
 }
 
@@ -379,23 +423,24 @@ async function loadDisasters() {
   if (needsDb) {
     try {
       const sinceIso = new Date(Date.now() - 90 * 24 * 3600 * 1000).toISOString();
-      const fetchDbSource = async (src) => {
-        const qp = new URLSearchParams();
-        if (state) qp.set('state', state);
-        if (scope === 'county' && county) qp.set('county', county);
-        qp.set('source', src);
-        qp.set('since', sinceIso);
-        qp.set('limit', scope === 'usa' ? '5000' : '2000');
-        const resp = await fetch(`/api/disasters?${qp.toString()}`);
-        if (!resp.ok) {
-          throw new Error(`Disaster source ${src} failed: HTTP ${resp.status}`);
-        }
-        const json = await resp.json();
-        return json.success && json.data?.disasters ? json.data.disasters : [];
-      };
-      const chunks = await Promise.all(dbSources.map(fetchDbSource));
-      allRows = allRows.concat(chunks.flat());
-      console.log('📊 Loaded', allRows.length, 'disasters from database (selected sources)');
+      const qp = new URLSearchParams();
+      if (state) qp.set('state', state);
+      if (scope === 'county' && county) qp.set('county', county);
+      if (dbSources.length === 1) {
+        qp.set('source', dbSources[0]);
+      } else {
+        qp.set('sources', dbSources.join(','));
+      }
+      qp.set('since', sinceIso);
+      qp.set('limit', scope === 'usa' ? '5000' : '2000');
+      const resp = await fetch(`/api/disasters?${qp.toString()}`);
+      if (!resp.ok) {
+        throw new Error(`Disaster feed request failed: HTTP ${resp.status}`);
+      }
+      const json = await resp.json();
+      const rows = json.success && json.data?.disasters ? json.data.disasters : [];
+      allRows = allRows.concat(rows);
+      console.log('📊 Loaded', allRows.length, 'disasters from database (batched sources:', dbSources.join(','), ')');
     } catch (e) {
       console.error('❌ Error loading disasters:', e);
       if (gen === duLoadDisastersGeneration) {
@@ -586,8 +631,10 @@ async function refreshDisasters() {
       throw new Error(err);
     }
 
-    if (refreshJson.data?.fema?.error) {
-      console.warn('FEMA ingest error during combined pull:', refreshJson.data.fema.error);
+    const failedList = refreshJson.failedSources || refreshJson.data?.failedSources || [];
+    const hasPullErrors = Boolean(refreshJson.hasErrors || refreshJson.data?.hasErrors || failedList.length > 0);
+    if (hasPullErrors) {
+      console.warn('Source ingest error(s) during combined pull:', failedList);
     }
 
     const elapsedSec = Math.round((Date.now() - startedAt) / 1000);
@@ -596,9 +643,9 @@ async function refreshDisasters() {
     setDuPullProgress(`${summary} (${elapsedSec}s)`, 92);
     const femaFetched = refreshJson.data?.fema?.fetched;
     const statusMsg = femaFetched != null
-      ? `All sources pulled in ${elapsedSec}s. FEMA: ${femaFetched} declarations. ${summary}`
-      : `All sources pulled in ${elapsedSec}s. ${summary}`;
-    setDashboardStatus(statusMsg, refreshJson.data?.fema?.error ? 'warning' : 'success');
+      ? `Pull finished in ${elapsedSec}s. FEMA: ${femaFetched} declarations. ${summary}`
+      : `Pull finished in ${elapsedSec}s. ${summary}`;
+    setDashboardStatus(statusMsg, hasPullErrors ? 'warning' : 'success');
 
     await refreshSourceStatsFromApi();
 

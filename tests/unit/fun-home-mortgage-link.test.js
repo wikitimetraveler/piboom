@@ -18,6 +18,7 @@ const EXPECTED_PROJECTS = [
   'nature',
   'valley',
   'glazed',
+  'spincity',
   'middle-east',
   'heygen',
   'planetarium',

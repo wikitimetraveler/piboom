@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 180" role="img" aria-label="Savy's Spin City sign">
+  <rect width="320" height="180" rx="18" fill="#0d2c36"/>
+  <rect x="10" y="10" width="300" height="160" rx="14" fill="#134656" stroke="#7ad0c4" stroke-width="3"/>
+  <circle cx="62" cy="90" r="34" fill="#0b242c" stroke="#f0b429" stroke-width="4"/>
+  <circle cx="62" cy="90" r="20" fill="none" stroke="#7ad0c4" stroke-width="5"/>
+  <circle cx="62" cy="90" r="6" fill="#f0b429"/>
+  <text x="112" y="78" fill="#f4efe4" font-family="Georgia, serif" font-size="22" font-weight="700">Savy's</text>
+  <text x="112" y="112" fill="#7ad0c4" font-family="Arial, sans-serif" font-size="26" font-weight="700">SPIN CITY</text>
+  <text x="112" y="138" fill="#f0b429" font-family="Arial, sans-serif" font-size="12">Harbor laundry · Mae on the floor</text>
+</svg>

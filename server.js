@@ -28,6 +28,13 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 const app = express();
+app.disable('x-powered-by');
+app.use((_req, res, next) => {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  res.setHeader('X-Frame-Options', 'SAMEORIGIN');
+  next();
+});
 const server = http.createServer(app);
 const io = new Server(server);
 
@@ -154,7 +161,7 @@ function requireFinanceSession(req, res, next) {
 // Allow iframe embedding for Encompass Assistant
 app.use('/finance/encompass-assistant.html', (req, res, next) => {
   res.removeHeader('X-Frame-Options');
-  res.setHeader('X-Frame-Options', 'ALLOWALL');
+  res.setHeader('Content-Security-Policy', 'frame-ancestors *');
   next();
 });
 
@@ -173,10 +180,40 @@ app.use('/api', (req, res) => {
 app.use('/lib', express.static(path.join(__dirname, 'lib')));
 app.use(express.static(path.join(__dirname, 'public')));
 app.use('/video', express.static(path.join(__dirname, 'video')));
-app.use('/data', express.static(path.join(__dirname, 'data'))); // Serve KML files
+const PRIVATE_DATA_PATH = /^\/(?:ead-folder|file-transfers|encompass-conditions|unit-tests|studio-releases)(?:\/|$)|^\/poster-shares\.json$|\/(?:\.|~\$)/i;
+
+function blockPrivateDataStatic(req, res, next) {
+  let decoded = '';
+  try {
+    decoded = decodeURIComponent(req.path || '');
+  } catch {
+    return res.status(400).end();
+  }
+  if (PRIVATE_DATA_PATH.test(decoded)) {
+    return res.status(404).end();
+  }
+  return next();
+}
+
+app.use('/data', blockPrivateDataStatic, express.static(path.join(__dirname, 'data'), { dotfiles: 'ignore' })); // Serve public KML/JSON catalogs only
 app.get('/vendor/exceljs.min.js', (req, res) => {
   res.sendFile(path.join(__dirname, 'node_modules', 'exceljs', 'dist', 'exceljs.min.js'));
 });
+
+function escapeHtml(value) {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function safePosterImageUrl(raw) {
+  const value = String(raw || '').trim();
+  if (/^(\/(?!\/)|https?:\/\/)/i.test(value)) return value;
+  return '';
+}
 
 app.get('/share/poster/:id', async (req, res) => {
   try {
@@ -184,17 +221,21 @@ app.get('/share/poster/:id', async (req, res) => {
     const raw = await fs.readFile(shareStorePath, 'utf8');
     const store = JSON.parse(raw);
     const share = store[req.params.id];
+    const imageUrl = safePosterImageUrl(share?.imageUrl);
 
-    if (!share) {
+    if (!share || !imageUrl) {
       return res.status(404).send('Share not found');
     }
+
+    const safeTitle = escapeHtml(share.title || 'Shared poster');
+    const safeSrc = escapeHtml(imageUrl);
 
     res.send(`<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>${share.title}</title>
+  <title>${safeTitle}</title>
   <style>
     body { font-family: Arial, sans-serif; background: #f5f6f8; margin: 0; padding: 24px; }
     .card { max-width: 640px; margin: 0 auto; background: #fff; border-radius: 16px; padding: 20px; box-shadow: 0 12px 30px rgba(0,0,0,0.15); }
@@ -206,10 +247,10 @@ app.get('/share/poster/:id', async (req, res) => {
 </head>
 <body>
   <div class="card">
-    <h1>${share.title}</h1>
-    <img src="${share.imageUrl}" alt="${share.title}" />
+    <h1>${safeTitle}</h1>
+    <img src="${safeSrc}" alt="${safeTitle}" />
     <div class="actions">
-      <a class="button" href="${share.imageUrl}" download>Download PNG</a>
+      <a class="button" href="${safeSrc}" download>Download PNG</a>
     </div>
   </div>
 </body>

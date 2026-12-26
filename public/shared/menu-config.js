@@ -144,6 +144,7 @@
   const NAV_MORE = [
     { href: '/heygen-hub.html', icon: 'bi-collection-play', label: 'HeyGen & HyperFrames', title: 'All HeyGen avatar videos and HyperFrames reels (public)' },
     { href: '/donuts/', icon: 'bi-hearts', label: 'Glazed', title: 'Glazed — public donut gallery with Pip (no login)' },
+    { href: '/laundry/', icon: 'bi-droplet-half', label: "Savy's Spin City", title: "Savy's Spin City — Harbor laundry floor with Mae (no login)" },
     { href: '/jordan/', icon: 'bi-globe-central-south-asia', label: 'Jordan', title: 'Jordan — bilingual history, food, music, argileh and living culture atlas with Rami (no login)' },
     { href: '/syria/', icon: 'bi-globe-central-south-asia', label: 'Syria', title: 'Syria — bilingual history, food, music, argileh and living culture atlas with Niqula (no login)' },
     { href: '/holy-land/', icon: 'bi-globe-central-south-asia', label: 'Palestine · Israel', title: 'Palestine · Israel — one bilingual cultural atlas (no login)' },
@@ -164,6 +165,7 @@
     { href: '/family/lane-family.html', icon: 'bi-house-heart', label: 'Lane Family' },
     { href: '/local/local-spots.html#fvThrift', icon: 'bi-shop', label: 'Thrift near home', title: 'Thrift stores within 30 miles of Fountain Valley or Hesperia' },
     { href: '/local/local-spots.html', icon: 'bi-geo-alt-fill', label: 'Local Spots' },
+    { href: '/cameras/', icon: 'bi-camera-video', label: 'License-plate cameras', title: 'Map of Flock and other license-plate cameras in California, from OpenStreetMap' },
     { href: '/finds/index.html', icon: 'bi-search-heart', label: 'Finds' },
     { divider: true },
     { href: '/', icon: 'bi-house', label: 'Home' },

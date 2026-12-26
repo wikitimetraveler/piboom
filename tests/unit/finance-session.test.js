@@ -3,12 +3,16 @@
  */
 import {
   FINANCE_SESSION_COOKIE,
+  FINANCE_SESSION_MAX_AGE_SEC,
   FINANCE_SESSION_VALUE,
+  createFinanceWriteToken,
   eadPathNeedsSession,
   financePathNeedsSession,
   financeSessionClearCookieHeader,
   financeSessionSetCookieHeader,
+  financeWriteSetCookieHeader,
   hasFinanceSession,
+  hasFinanceWriteSession,
   pagePathNeedsSession,
   readCookieHeader,
 } from '../../lib/finance-session.js';
@@ -33,6 +37,31 @@ describe('finance-session', () => {
     expect(
       readCookieHeader({ headers: { cookie: 'foo=bar; dc_finance_session=1' } }, 'dc_finance_session')
     ).toBe('1');
+  });
+
+  describe('write session', () => {
+    const withToken = (token) => ({ headers: { cookie: `dc_finance_write=${token}` } });
+
+    test('accepts a token this server signed until it expires', () => {
+      const now = Date.now();
+      const req = withToken(createFinanceWriteToken(now));
+      expect(hasFinanceWriteSession(req, now)).toBe(true);
+      expect(hasFinanceWriteSession(req, now + (FINANCE_SESSION_MAX_AGE_SEC + 1) * 1000)).toBe(false);
+    });
+
+    test('rejects missing, guessed, altered and malformed tokens', () => {
+      const [version, expiry, signature] = createFinanceWriteToken().split('.');
+      expect(hasFinanceWriteSession({ headers: {} })).toBe(false);
+      expect(hasFinanceWriteSession(withToken('1'))).toBe(false);
+      expect(hasFinanceWriteSession(withToken(`${version}.${Number(expiry) + 60}.${signature}`))).toBe(false);
+      expect(hasFinanceWriteSession(withToken(`${version}.${expiry}.${'A'.repeat(signature.length)}`))).toBe(false);
+      expect(hasFinanceWriteSession(withToken('%E0%A4%A'))).toBe(false);
+    });
+
+    test('cookie is HttpOnly, and Secure behind https', () => {
+      expect(financeWriteSetCookieHeader({ headers: {} })).toMatch(/HttpOnly; SameSite=Lax$/);
+      expect(financeWriteSetCookieHeader({ headers: { 'x-forwarded-proto': 'https' } })).toMatch(/; Secure$/);
+    });
   });
 
   test('cookie header builders include Path and SameSite', () => {

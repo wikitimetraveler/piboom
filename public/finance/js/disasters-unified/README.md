@@ -27,4 +27,4 @@ Geo assets: `npm run build:us-geo` → `public/finance/assets/geo/`
 (writes `us-states.geojson`, `us-states.topojson`, and `counties/*.geojson` — **commit these** so production does not need a build step).
 State outlines load from `us-states.geojson` (no CDN). Fallback: local `/shared/vendor/topojson-client.min.js` + topojson.
 
-Regenerate from monolith: `node scripts/tools/split-disasters-unified.mjs`
+These modular files are the sole source of truth for Unified Disasters (the legacy `disasters-unified.js` monolith has been removed).

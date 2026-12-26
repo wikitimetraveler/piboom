@@ -4,6 +4,7 @@
  */
 import {
   listGovernorDeclarations,
+  attachLoanCounts,
   getGovernorDeclaration,
   createGovernorDeclaration,
   updateGovernorDeclaration,
@@ -17,10 +18,12 @@ function statusFor(code) {
     code === 'KIND_INVALID' ||
     code === 'STATE_INVALID' ||
     code === 'DATE_INVALID' ||
-    code === 'TITLE_REQUIRED'
+    code === 'TITLE_REQUIRED' ||
+    code === 'SOURCE_URL_INVALID'
   ) {
     return 400;
   }
+  if (code === 'DUPLICATE_ID' || code === 'FEMA_ROW_READONLY') return 409;
   return 500;
 }
 
@@ -34,6 +37,12 @@ function messageFor(code) {
       return 'Dates must be YYYY-MM-DD';
     case 'TITLE_REQUIRED':
       return 'incidentTitle is required';
+    case 'SOURCE_URL_INVALID':
+      return 'Source URL must be a full web address starting with https:// or http://';
+    case 'DUPLICATE_ID':
+      return 'This state already has a declaration with that ID';
+    case 'FEMA_ROW_READONLY':
+      return 'This row comes from FEMA. Only its notes can be changed.';
     default:
       return 'Governor declarations request failed';
   }
@@ -42,11 +51,12 @@ function messageFor(code) {
 export async function listDeclarations(req, res) {
   try {
     const sinceQuery = req.query.since;
-    const declarations = await listGovernorDeclarations({
+    const rows = await listGovernorDeclarations({
       since: sinceQuery === undefined ? undefined : sinceQuery,
       state: req.query.state,
       kind: req.query.kind,
     });
+    const declarations = await attachLoanCounts(rows);
     return res.json({
       success: true,
       declarations,
@@ -108,7 +118,12 @@ export async function deleteDeclaration(req, res) {
     if (!ok) return res.status(404).json({ success: false, error: 'Not found' });
     return res.json({ success: true });
   } catch (err) {
-    return res.status(500).json({ success: false, error: err.message || 'Delete failed' });
+    const code = err?.code || 'DELETE_FAILED';
+    return res.status(statusFor(code)).json({
+      success: false,
+      error: messageFor(code),
+      code,
+    });
   }
 }
 

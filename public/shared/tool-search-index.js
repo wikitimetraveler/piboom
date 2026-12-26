@@ -130,6 +130,7 @@
     { name: 'Thrift near home', url: '/local/local-spots.html#fvThrift', category: 'Local', keywords: 'thrift stores map fountain valley hesperia goodwill salvation army savers 30 miles' },
     { name: 'Local Spots', url: '/local/local-spots.html', category: 'Local', keywords: 'thrift spots map fountain valley goodwill 30 miles' },
     { name: 'Finds', url: '/finds/index.html', category: 'Local', keywords: 'thrift flea vintage collection AI' },
+    { name: 'License-plate cameras', url: '/cameras/', category: 'Local', keywords: 'flock safety alpr lpr license plate reader camera map california surveillance deflock' },
     { name: 'Home', url: '/', category: 'Hub', keywords: 'hub index' },
   ];
 

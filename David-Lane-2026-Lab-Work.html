@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>David Lane — 2026 Lab Work</title>
+  <style>
+    @page { size: letter; margin: 0.5in 0.65in; }
+    * { box-sizing: border-box; }
+    html { background: #fff; color-scheme: light; }
+    body {
+      margin: 0;
+      background: #fff;
+      color: #1a1a1a;
+      font: 10.5pt/1.32 Calibri, "Segoe UI", sans-serif;
+    }
+    h1 {
+      margin: 0;
+      font-size: 18pt;
+      letter-spacing: 0.03em;
+      color: #1a365d;
+    }
+    .sub {
+      margin: 4px 0 0;
+      color: #334155;
+    }
+    h2 {
+      margin: 10px 0 3px;
+      font-size: 12pt;
+      letter-spacing: 0.06em;
+      color: #1a365d;
+      border-bottom: 1px solid #c5d0dc;
+      padding-bottom: 2px;
+    }
+    p { margin: 0 0 6px; }
+    ul { margin: 2px 0 6px; padding-left: 1.15em; }
+    li { margin: 0 0 2px; }
+    .note {
+      margin-top: 10px;
+      font-size: 10pt;
+      color: #475569;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>DAVID LANE</h1>
+    <p class="sub">2026 lab work · Lane AI Labs</p>
+    <p class="sub">Year-end review synthesis · Encompass production items to be added separately</p>
+  </header>
+
+  <h2>SUMMARY</h2>
+  <p>
+    I built and shipped a working mortgage lab on Node.js, Python, and PostgreSQL:
+    calculation, Encompass APIs, appraisal ingest, agency compare, pipeline risk,
+    and retrieval-grounded assistants. Tools run on synthetic or public data.
+    A person still makes the credit and ops decision.
+  </p>
+
+  <h2>CALCULATION AND TESTING</h2>
+  <ul>
+    <li>Kept FHA, VA, DTI, and GSE ratios on one shared engine with integer-cent math and automated tests.</li>
+    <li>Built a searchable Unit Test Library for Excel workbooks, custom-field calculations, business-rule XML, and Tool 8 field matrices, with expected-versus-actual runs.</li>
+    <li>Added Screen Test for Encompass form and manifest XML review.</li>
+    <li>Shipped a WebGPU FHA calc demo that shows integer cents next to GPU float drift.</li>
+  </ul>
+
+  <h2>ENCOMPASS AND AGENCY TOOLS</h2>
+  <ul>
+    <li>Integrated Developer Connect: OAuth, v3 pipeline, field reader/writer, native and custom field browsers, batch loan update, Automator field creation, Enhanced Conditions CRUD, and a TPO Connect guest harness.</li>
+    <li>Shipped a GSE scenario analyzer for Fannie, Freddie, FHA, VA, and USDA, plus knowledge search on pooling, first-payment dates, ARM rate-change dates, and UAD 3.6.</li>
+    <li>Built FHA EAD 3.6 / UAD 3.6 appraisal package review: MISMO XML, URAR PDF, photos, package findings, and filing the URAR onto an Encompass loan.</li>
+    <li>Built a loan flight simulator that walks one synthetic file from application to funding, with TRID timing, LTV, and DTI on the same engine.</li>
+  </ul>
+
+  <h2>PIPELINE RISK</h2>
+  <ul>
+    <li>Expanded Unified Disasters across FEMA, NASA FIRMS, USGS, NWS, and hazard webcams, with daily ingest and loan FEMA risk on the daily refresh.</li>
+    <li>Added Hurricane Tracker, Governor Declarations, and a Disaster Policy Desk for declared and pending holds by county or ZIP. Scores are ops triage, not a loss probability.</li>
+  </ul>
+
+  <h2>AI AND PLATFORM</h2>
+  <ul>
+    <li>Put Encompass Expert, GSE, and related assistants on retrieval-grounded chat over indexed docs and sample code.</li>
+    <li>Ran a Python/FastAPI worker beside Node for PostGIS spatial queries and pgvector search.</li>
+    <li>Published an Open Lender Suite with no login: Unified Disasters, GSE analyzer, graph calc, loan flight sim, FHA EAD 3.6, and Encompass Expert.</li>
+  </ul>
+
+  <h2>YEAR IN BRIEF</h2>
+  <p>
+    In 2026 the lab repo recorded 375 commits from January through November.
+    The through-line was the same: put the math, the source document, and the
+    Encompass field on a screen, then check the result before anyone treats it as an answer.
+  </p>
+
+  <p class="note">Open Lender Suite: https://devconnectlabs.com/open/</p>
+</body>
+</html>

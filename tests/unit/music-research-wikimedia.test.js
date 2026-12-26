@@ -25,6 +25,23 @@ await jest.unstable_mockModule('../../lib/google-api-key.js', () => ({
   getGoogleServerApiKey: jest.fn(() => 'test-google-key')
 }));
 
+await jest.unstable_mockModule('../../services/free-geocoding.service.js', () => ({
+  geocodeAddressFree: jest.fn(async (address) => ({
+    latitude: 43.6532,
+    longitude: -79.3832,
+    formattedAddress: String(address || ''),
+    validated: true
+  })),
+  default: {
+    geocodeAddress: jest.fn(async (address) => ({
+      latitude: 43.6532,
+      longitude: -79.3832,
+      formattedAddress: String(address || ''),
+      validated: true
+    }))
+  }
+}));
+
 const {
   wikimediaApiGet,
   WikimediaRateLimitError,
@@ -128,7 +145,31 @@ describe('music-research map-data rate limit', () => {
     clearWikimediaCacheForTests();
   });
 
-  test('getMapData returns 503 when Wikimedia and MusicBrainz both fail', async () => {
+  test('getMapData returns degraded payload when Wikimedia and MusicBrainz both fail for uncataloged artist', async () => {
+    axiosGet.mockResolvedValue({
+      status: 429,
+      headers: { 'retry-after': '0' },
+      data: null
+    });
+
+    const { getMapData } = await import('../../controllers/music-research.controller.js');
+    const req = { body: { artist: 'Definitely Not In Catalog 99999' } };
+    const res = createRes();
+
+    await getMapData(req, res);
+
+    expect(mbGet).toHaveBeenCalled();
+    expect(res.json).toHaveBeenCalledWith(
+      expect.objectContaining({
+        mapData: [],
+        timelineEvents: [],
+        wikipediaRateLimited: true,
+        degraded: true
+      })
+    );
+  }, 20000);
+
+  test('getMapData falls back to catalog data when Wikimedia and MusicBrainz fail for known artist', async () => {
     axiosGet.mockResolvedValue({
       status: 429,
       headers: { 'retry-after': '0' },
@@ -142,11 +183,11 @@ describe('music-research map-data rate limit', () => {
     await getMapData(req, res);
 
     expect(mbGet).toHaveBeenCalled();
-    expect(res.status).toHaveBeenCalledWith(503);
     expect(res.json).toHaveBeenCalledWith(
       expect.objectContaining({
-        rateLimited: true,
-        error: expect.stringContaining('rate-limiting')
+        wikipediaRateLimited: true,
+        mapData: expect.any(Array),
+        timelineEvents: expect.any(Array)
       })
     );
   }, 20000);

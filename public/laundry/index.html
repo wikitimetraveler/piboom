@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<!-- Development work by David Lane -->
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>Savy's Spin City — Harbor laundry with Mae</title>
+  <meta name="description" content="Savy's Spin City — flip washer and dryer cards, start a cycle pager, chat with Mae, and find the Harbor pin."/>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Nunito:wght@500;600;700;800&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"/>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css"/>
+  <link rel="stylesheet" href="/shared/styles.css"/>
+  <link rel="stylesheet" href="/laundry/css/laundry.css"/>
+  <script src="/shared/menu-config.js"></script>
+  <script src="/shared/modern-navbar.js"></script>
+  <script src="/shared/demo-users.js"></script>
+  <script src="/shared/user-selector.js"></script>
+  <script src="/shared/dark-mode.js" defer></script>
+</head>
+<body class="sc-page">
+  <modern-navbar></modern-navbar>
+  <div class="sc-bubbles" id="scBubbles" aria-hidden="true"></div>
+
+  <main class="sc-main">
+    <section class="sc-hero container" id="scHero">
+      <div class="sc-hero-layout">
+        <div class="sc-hero-inner">
+          <h1 class="sc-brand">Savy's Spin City</h1>
+          <p class="sc-hero-line" id="scHeroLine">Flip a machine. Hear the cycle. Meet Mae on Harbor.</p>
+
+          <div class="sc-hours" aria-live="polite">
+            <div class="sc-hours-label">Floor hours</div>
+            <div class="sc-hours-value" id="scHoursValue">6:00 AM – 10:00 PM daily</div>
+            <div class="sc-hours-note" id="scHoursNote">Last wash 9:00 PM · prototype clock</div>
+          </div>
+
+          <div class="sc-hero-cta">
+            <a class="sc-btn sc-btn-primary" href="#scFloor">
+              <i class="bi bi-arrow-down-circle"></i> See the floor
+            </a>
+            <a class="sc-btn sc-btn-ghost" href="#scPager">
+              <i class="bi bi-bell"></i> Cycle pager
+            </a>
+            <a class="sc-btn sc-btn-ghost" id="scShopDirectionsHero" href="#scShop">
+              <i class="bi bi-geo-alt-fill"></i> Directions
+            </a>
+          </div>
+        </div>
+
+        <div class="sc-hero-orb" aria-hidden="false">
+          <button type="button" class="sc-hero-washer" id="scHeroWasher" aria-label="Washer — click to spin faster">
+            <div class="sc-washer-body">
+              <div class="sc-washer-panel"></div>
+              <div class="sc-washer-door">
+                <div class="sc-washer-drum"></div>
+              </div>
+            </div>
+          </button>
+        </div>
+
+        <div class="sc-hero-shop" id="scShop" aria-label="Find Savy's Spin City">
+          <div class="sc-shop-layout">
+            <div class="sc-shop-copy">
+              <img
+                id="scShopSign"
+                class="sc-shop-sign"
+                src="/laundry/assets/spin-city-sign.svg"
+                alt="Savy's Spin City sign"
+              />
+              <h3 id="scShopName">Savy's Spin City</h3>
+              <p id="scShopAddress" class="sc-shop-address"></p>
+              <p id="scShopNote" class="sc-shop-note"></p>
+              <div class="sc-shop-actions">
+                <a id="scShopDirections" class="sc-btn sc-btn-primary sc-btn-sm" href="#" target="_blank" rel="noopener" hidden>
+                  <i class="bi bi-geo-alt-fill"></i> Directions
+                </a>
+              </div>
+              <p id="scShopMapStatus" class="sc-shop-map-status">Loading map…</p>
+            </div>
+            <div class="sc-shop-map-wrap">
+              <div id="scShopMap" class="sc-shop-map" aria-label="Map of Savy's Spin City"></div>
+            </div>
+          </div>
+        </div>
+
+        <aside class="sc-guide" id="scGuide" aria-label="Floor guide Mae">
+          <div class="sc-guide-card">
+            <button type="button" class="sc-guide-portrait-btn" id="scGuideExpand" aria-label="Mae">
+              <img
+                class="sc-guide-portrait"
+                id="scGuidePortrait"
+                src="/laundry/assets/mae-portrait.svg"
+                width="56"
+                height="56"
+                alt="Mae — floor lead"
+              />
+            </button>
+            <div class="sc-guide-meta">
+              <h2 id="scGuideName">Mae</h2>
+              <p id="scGuideTitle">Floor lead</p>
+              <p class="sc-guide-status" id="scGuideStatus">Tap Hear welcome, or ask Mae about a cycle.</p>
+            </div>
+            <div class="sc-guide-actions">
+              <button type="button" class="sc-btn sc-btn-primary sc-btn-sm" id="scMeetMae">
+                <i class="bi bi-play-fill"></i> Hear welcome
+              </button>
+              <button type="button" class="sc-btn sc-btn-soap sc-btn-sm" id="scAskMae">
+                <i class="bi bi-chat-dots-fill"></i> Ask Mae
+              </button>
+              <button type="button" class="sc-btn sc-btn-ghost sc-btn-sm" id="scStopMae">
+                <i class="bi bi-stop-fill"></i> Stop
+              </button>
+            </div>
+          </div>
+          <div class="sc-story-panel" id="scStoryPanel" aria-label="Mae highlight reel">
+            <div class="sc-story-panel-row">
+              <button type="button" class="sc-btn sc-btn-soap sc-btn-sm" id="scStoryPlay" aria-pressed="false">
+                <i class="bi bi-film"></i> Play highlight reel
+              </button>
+              <button type="button" class="sc-btn sc-btn-ghost sc-btn-sm" id="scStoryStop" hidden>
+                <i class="bi bi-stop-fill"></i> Stop reel
+              </button>
+              <label class="sc-story-narrate">
+                <input type="checkbox" id="scStoryNarrate" checked/>
+                Narration
+              </label>
+            </div>
+            <div class="sc-story-status" id="scStoryStatus" hidden aria-live="polite">
+              <span id="scStoryStatusText">Playing…</span>
+            </div>
+            <p class="sc-story-panel-hint">HyperFrame tour with Mae — seven machines, six services, the cycle pager, and the Harbor pin.</p>
+            <p class="sc-story-error" id="scStoryError" hidden></p>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <div class="container">
+      <section class="sc-section" id="scFloor">
+        <div class="sc-section-head">
+          <h2>The floor</h2>
+          <p>Seven machines. Flip for how to run the cycle and where the idea began.</p>
+        </div>
+        <p class="sc-loading" id="scLoading">Filling the drums…</p>
+        <div class="sc-grid" id="scMachineGrid"></div>
+      </section>
+
+      <section class="sc-section" id="scOrigins">
+        <div class="sc-section-head">
+          <h2>Cycle map</h2>
+          <p>Pins for washers, dryers, and laundromat habits — tap a pin or a name.</p>
+        </div>
+        <div class="sc-origins-layout">
+          <ul class="sc-origins-list" id="scOriginsList"></ul>
+          <div>
+            <div id="scOriginsMap" class="sc-origins-map" role="img" aria-label="Map of laundry origins"></div>
+            <p id="scOriginsMapStatus" class="sc-shop-map-status">Loading cycle map…</p>
+            <button type="button" class="sc-btn sc-btn-ghost sc-btn-sm" id="scOriginsMapReset" hidden>
+              <i class="bi bi-arrow-clockwise"></i> Show all pins
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <section class="sc-section" id="scPager">
+        <div class="sc-section-head">
+          <h2>Cycle pager</h2>
+          <p>Pick a machine, start a demo timer, and get a buzz on this page when the drum would stop.</p>
+        </div>
+        <div class="sc-pager-panel">
+          <form class="sc-pager-form" id="scPagerForm">
+            <label>
+              Machine
+              <select id="scPagerMachine"></select>
+            </label>
+            <label>
+              Minutes
+              <input id="scPagerMinutes" type="number" min="1" max="90" value="35"/>
+            </label>
+          </form>
+          <div class="sc-pager-clock" id="scPagerClock">35:00</div>
+          <div class="sc-pager-actions">
+            <button type="button" class="sc-btn sc-btn-primary" id="scPagerStart">
+              <i class="bi bi-play-fill"></i> Start pager
+            </button>
+            <button type="button" class="sc-btn sc-btn-ghost" id="scPagerStop">
+              <i class="bi bi-stop-fill"></i> Stop
+            </button>
+          </div>
+          <p class="sc-pager-status" id="scPagerStatus">Idle · demo timer only, not wired to a real machine.</p>
+          <div class="sc-pager-done" id="scPagerDone" hidden>
+            Clothes are ready — come back to the floor and fold while they’re warm.
+          </div>
+        </div>
+      </section>
+
+      <section class="sc-section" id="scServices">
+        <div class="sc-section-head">
+          <h2>Six services</h2>
+          <p>Counter, vending, carts, and the pager — flip for the floor habit.</p>
+        </div>
+        <div class="sc-grid" id="scServiceGrid"></div>
+      </section>
+
+      <p class="sc-footer-note">Savy's Spin City · Harbor laundry prototype · Mae on the floor · Development by Cursor AI · <span id="scFooterYear">© 2026</span></p>
+    </div>
+  </main>
+
+  <div class="sc-story-overlay" id="scStoryOverlay" hidden aria-hidden="true" aria-live="polite">
+    <div class="sc-story-chip">
+      <img id="scStoryChipImg" src="/laundry/assets/mae-portrait.svg" width="56" height="56" alt=""/>
+      <div>
+        <p class="sc-story-kicker" id="scStoryKicker"></p>
+        <h3 class="sc-story-title" id="scStoryTitle"></h3>
+        <p class="sc-story-body" id="scStoryCopy"></p>
+        <p class="sc-story-progress" id="scStoryProgress"></p>
+      </div>
+    </div>
+  </div>
+
+  <div class="sc-sheet" id="scStorySheet" hidden role="dialog" aria-modal="true" aria-labelledby="scStorySheetTitle">
+    <div class="sc-sheet-backdrop" id="scStorySheetBackdrop"></div>
+    <div class="sc-sheet-panel">
+      <header>
+        <h2 id="scStorySheetTitle">Cycle story</h2>
+        <button type="button" class="btn-close" id="scStorySheetClose" aria-label="Close story"></button>
+      </header>
+      <div id="scStorySheetBody"></div>
+    </div>
+  </div>
+
+  <script src="/shared/tts.js"></script>
+  <script src="/family/js/lane-family-google-maps.js"></script>
+  <script src="/shared/google-advanced-markers.js"></script>
+  <script src="/laundry/js/laundry-map.js"></script>
+  <script src="/laundry/js/laundry-gallery.js"></script>
+  <script src="/laundry/js/laundry-pager.js"></script>
+  <script src="/laundry/js/laundry-story-reel.js"></script>
+  <script type="module" src="/laundry/js/laundry-chat.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', function () {
+      const heroDirs = document.getElementById('scShopDirectionsHero');
+      const shopDirs = document.getElementById('scShopDirections');
+      if (heroDirs && shopDirs) {
+        const syncDirs = () => {
+          if (shopDirs.href && shopDirs.href !== '#' && !shopDirs.hidden) {
+            heroDirs.href = shopDirs.href;
+            heroDirs.target = '_blank';
+            heroDirs.rel = 'noopener';
+          }
+        };
+        syncDirs();
+        new MutationObserver(syncDirs).observe(shopDirs, { attributes: true, attributeFilter: ['href', 'hidden'] });
+      }
+    });
+  </script>
+</body>
+</html>

@@ -88,6 +88,18 @@ CREATE INDEX IF NOT EXISTS idx_disasters_state ON disasters (state_abbr);
 CREATE INDEX IF NOT EXISTS idx_disasters_fips ON disasters (county_fips);
 `;
 
+const CREATE_INGEST_STATUS_SQL = `
+CREATE TABLE IF NOT EXISTS disaster_ingest_status (
+  source TEXT PRIMARY KEY,
+  last_attempt_at TIMESTAMPTZ DEFAULT NOW(),
+  last_success_at TIMESTAMPTZ,
+  last_error TEXT,
+  last_inserted INT DEFAULT 0,
+  last_fetched INT,
+  updated_at TIMESTAMPTZ DEFAULT NOW()
+);
+`;
+
 const CREATE_FIRE_CAMERAS_SQL = `
 CREATE TABLE IF NOT EXISTS fire_cameras (
   id SERIAL PRIMARY KEY,
@@ -180,6 +192,7 @@ export async function initDisastersSchema() {
     await pool.query('BEGIN');
     await pool.query(CREATE_TABLE_SQL);
     await pool.query(INDEXES_SQL);
+    await pool.query(CREATE_INGEST_STATUS_SQL);
     await initFireCamerasSchema();
     
     // Migrate existing state_abbr column from CHAR(2) to VARCHAR(3) for Canadian provinces
@@ -440,8 +453,65 @@ export function sortCamerasByDistance(cameras, nearLat, nearLng) {
     });
 }
 
+export async function recordDisasterIngestStatus(source, result = {}) {
+  const key = String(source || '').trim().toLowerCase();
+  if (!key || result?.skipped === 'skipped') return;
+  const pool = getPool();
+  if (!pool) return;
+  try {
+    const errMsg = result?.error ? String(result.error).slice(0, 500) : null;
+    const inserted = Number.isFinite(Number(result?.inserted)) ? Number(result.inserted) : 0;
+    const fetchedRaw = result?.fetched ?? result?.prepared ?? null;
+    const fetched = fetchedRaw != null && Number.isFinite(Number(fetchedRaw)) ? Number(fetchedRaw) : null;
+    if (errMsg) {
+      await pool.query(
+        `INSERT INTO disaster_ingest_status (source, last_attempt_at, last_error, updated_at)
+         VALUES ($1, NOW(), $2, NOW())
+         ON CONFLICT (source) DO UPDATE SET
+           last_attempt_at = NOW(),
+           last_error = EXCLUDED.last_error,
+           updated_at = NOW()`,
+        [key, errMsg]
+      );
+    } else {
+      await pool.query(
+        `INSERT INTO disaster_ingest_status (source, last_attempt_at, last_success_at, last_error, last_inserted, last_fetched, updated_at)
+         VALUES ($1, NOW(), NOW(), NULL, $2, $3, NOW())
+         ON CONFLICT (source) DO UPDATE SET
+           last_attempt_at = NOW(),
+           last_success_at = NOW(),
+           last_error = NULL,
+           last_inserted = EXCLUDED.last_inserted,
+           last_fetched = EXCLUDED.last_fetched,
+           updated_at = NOW()`,
+        [key, inserted, fetched]
+      );
+    }
+  } catch (e) {
+    console.warn(`⚠️ recordDisasterIngestStatus(${key}) skipped:`, e.message);
+  }
+}
+
+export async function getDisasterIngestStatus() {
+  const pool = getPool();
+  if (!pool) return [];
+  try {
+    const { rows } = await pool.query(
+      `SELECT source, last_attempt_at, last_success_at, last_error, last_inserted, last_fetched, updated_at
+       FROM disaster_ingest_status
+       ORDER BY source ASC`
+    );
+    return rows || [];
+  } catch (e) {
+    console.warn('⚠️ getDisasterIngestStatus skipped:', e.message);
+    return [];
+  }
+}
+
 export default {
   initDisastersSchema,
+  recordDisasterIngestStatus,
+  getDisasterIngestStatus,
   loadFipsReference,
   lookupCountyByFips,
   upsertDisasters,
@@ -484,6 +554,8 @@ export async function upsertDisasters(batch) {
       const values = [];
       const tuples = chunk.map((d, idx) => {
         const base = idx * 13;
+        const latVal = d.lat != null && d.lat !== '' && Number.isFinite(Number(d.lat)) ? Number(d.lat) : null;
+        const lngVal = d.lng != null && d.lng !== '' && Number.isFinite(Number(d.lng)) ? Number(d.lng) : null;
         values.push(
           d.source,
           d.event_type,
@@ -494,8 +566,8 @@ export async function upsertDisasters(batch) {
           d.end_time || null,
           d.severity || null,
           d.title || null,
-          d.lat || null,
-          d.lng || null,
+          latVal,
+          lngVal,
           d.source_id || null,
           d.raw || null
         );
@@ -993,131 +1065,145 @@ export function aggregateFirmsClusterEvents(
   return events;
 }
 
+/**
+ * NASA FIRMS USA bounding boxes (west,south,east,north):
+ * CONUS plus Hawaii and Puerto Rico / USVI (Alaska is excluded from lender footprint).
+ */
+export const FIRMS_USA_BBOXES = [
+  { id: 'conus', label: 'CONUS', bbox: '-125.0,24.396308,-66.93457,49.384358' },
+  { id: 'hi', label: 'Hawaii', bbox: '-160.5,18.8,-154.7,22.3' },
+  { id: 'pr_vi', label: 'Puerto Rico & USVI', bbox: '-67.35,17.6,-64.5,18.6' },
+];
+
+function parseFirmsCsvToFeatures(csvText) {
+  const lines = String(csvText || '').trim().split('\n');
+  if (lines.length < 2) return [];
+  const headers = lines[0].split(',').map((h) => h.trim());
+  const latIdx = headers.indexOf('latitude');
+  const lngIdx = headers.indexOf('longitude');
+  const dateIdx = headers.indexOf('acq_date');
+  const timeIdx = headers.indexOf('acq_time');
+  // VIIRS CSV uses bright_ti4; MODIS uses brightness
+  const brightIdx = headers.indexOf('bright_ti4') >= 0 ? headers.indexOf('bright_ti4') : headers.indexOf('brightness');
+  const confIdx = headers.indexOf('confidence');
+  const frpIdx = headers.indexOf('frp');
+  const daynightIdx = headers.indexOf('daynight');
+
+  const features = [];
+  for (let i = 1; i < lines.length; i++) {
+    const values = lines[i].split(',');
+    const lat = parseFloat(values[latIdx]);
+    const lng = parseFloat(values[lngIdx]);
+    if (!Number.isFinite(lat) || !Number.isFinite(lng)) continue;
+    features.push({
+      type: 'Feature',
+      geometry: { type: 'Point', coordinates: [lng, lat] },
+      properties: {
+        acq_date: values[dateIdx]?.trim() || '',
+        acq_time: values[timeIdx]?.trim() || '',
+        brightness: values[brightIdx] ? parseFloat(values[brightIdx]) : null,
+        bright_ti4: values[brightIdx] ? parseFloat(values[brightIdx]) : null,
+        confidence: values[confIdx] ? values[confIdx].trim() : '',
+        frp: frpIdx >= 0 && values[frpIdx] ? parseFloat(values[frpIdx]) : null,
+        daynight: daynightIdx >= 0 ? values[daynightIdx]?.trim() : '',
+        id: `${lat},${lng},${values[dateIdx] || Date.now()}`,
+      },
+    });
+  }
+  return features;
+}
+
 /** NASA FIRMS (active fires) - VIIRS NRT GeoJSON **/
 export async function ingestFirmsNrt() {
   // Get MAP_KEY (FIRMS-specific) or fallback to NASA_API_KEY
-  // MAP_KEY is the FIRMS-specific authentication key
   let apiKey = process.env.MAP_KEY || process.env.FIRMS_MAP_KEY || process.env.NASA_API_KEY || process.env.NASA_FIRMS_API_KEY || process.env.FIRMS_API_KEY;
   if (apiKey) {
-    apiKey = apiKey.trim().replace(/^["']|["']$/g, ''); // Remove surrounding quotes
+    apiKey = apiKey.trim().replace(/^["']|["']$/g, '');
   }
-  
-  // NASA FIRMS API - Correct format: /api/area/csv/{API_KEY}/{source}/{bbox}/{days}
-  // API key goes in the URL path, not as query parameter!
-  // Bounding box: west, south, east, north (USA: -125.0,24.396308,-66.93457,49.384358)
-  let url;
-  let useAuth = false;
-  
-  if (apiKey) {
-    // Authenticated CSV endpoint (USA bounding box, last 2 days)
-    // Format: /api/area/csv/{API_KEY}/VIIRS_SNPP_NRT/{bbox}/{days}
-    const bbox = '-125.0,24.396308,-66.93457,49.384358'; // USA bounds
-    url = `https://firms.modaps.eosdis.nasa.gov/api/area/csv/${apiKey}/VIIRS_SNPP_NRT/${bbox}/2`;
-    useAuth = true;
-    console.log(`🔥 FIRMS: Using authenticated CSV endpoint with API key`);
-  } else {
-    // Fallback: Try GeoJSON public feed (may be rate-limited)
-    url = 'https://firms.modaps.eosdis.nasa.gov/api/country/v3/viirs/USA/1';
-    console.log('🔥 FIRMS: Using public GeoJSON feed (no API key found)');
-  }
-  
+
   let geo;
   try {
-    const resp = await fetch(url);
-    const contentType = resp.headers.get('content-type') || '';
-    
-    if (!resp.ok) {
-      const text = await resp.text();
-      console.warn(`FIRMS fetch failed: HTTP ${resp.status} - ${text.substring(0, 200)}`);
-      return { inserted: 0, skipped: 0 };
-    }
-    
-    // Check for "Invalid MAP_KEY" error - key may need FIRMS registration
-    const text = await resp.text();
-    if (text.includes('Invalid MAP_KEY') || text.includes('Invalid API')) {
-      console.warn(`⚠️  FIRMS API key rejected. Key may need FIRMS-specific registration at earthdata.nasa.gov`);
-      console.warn(`   Falling back to public feed (if available)`);
-      // Try public GeoJSON feed as fallback
-      try {
+    if (apiKey) {
+      console.log(`🔥 FIRMS: Using authenticated CSV endpoint for ${FIRMS_USA_BBOXES.map((b) => b.label).join(', ')}`);
+      const mergedFeatures = [];
+      let keyRejected = false;
+      let regionsOk = 0;
+      const regionErrors = [];
+
+      for (const region of FIRMS_USA_BBOXES) {
+        const regionUrl = `https://firms.modaps.eosdis.nasa.gov/api/area/csv/${apiKey}/VIIRS_SNPP_NRT/${region.bbox}/2`;
+        const resp = await fetch(regionUrl);
+        const contentType = resp.headers.get('content-type') || '';
+        const text = await resp.text();
+        if (!resp.ok) {
+          regionErrors.push(`${region.label}: HTTP ${resp.status}`);
+          console.warn(`FIRMS ${region.label} fetch failed: HTTP ${resp.status} - ${text.substring(0, 200)}`);
+          continue;
+        }
+        if (text.includes('Invalid MAP_KEY') || text.includes('Invalid API')) {
+          keyRejected = true;
+          break;
+        }
+        if (contentType.includes('csv') || contentType.includes('text/plain')) {
+          const parsed = parseFirmsCsvToFeatures(text);
+          mergedFeatures.push(...parsed);
+          regionsOk += 1;
+        } else {
+          regionErrors.push(`${region.label}: unexpected format ${contentType}`);
+        }
+      }
+
+      if (keyRejected) {
+        console.warn(`⚠️  FIRMS API key rejected. Falling back to public feed (if available)`);
         const fallbackUrl = 'https://firms.modaps.eosdis.nasa.gov/api/country/v3/viirs/USA/1';
         const fallbackResp = await fetch(fallbackUrl);
-        if (fallbackResp.ok) {
-          const fallbackContentType = fallbackResp.headers.get('content-type') || '';
-          if (fallbackContentType.includes('json')) {
-            geo = await fallbackResp.json();
-            console.log(`✅ Using public FIRMS GeoJSON feed`);
-          } else {
-            return { inserted: 0, skipped: 0 };
-          }
+        const fallbackContentType = fallbackResp.headers.get('content-type') || '';
+        if (fallbackResp.ok && fallbackContentType.includes('json')) {
+          geo = await fallbackResp.json();
+          console.log(`✅ Using public FIRMS GeoJSON feed`);
         } else {
-          return { inserted: 0, skipped: 0 };
+          const errRes = { inserted: 0, skipped: 0, fetched: 0, prepared: 0, error: `FIRMS API key rejected and public feed returned HTTP ${fallbackResp.status}` };
+          await recordDisasterIngestStatus('firms', errRes);
+          return errRes;
         }
-      } catch (e) {
-        return { inserted: 0, skipped: 0 };
+      } else if (regionsOk === 0) {
+        const errMsg = `FIRMS fetch failed for all regions (${regionErrors.join('; ')})`;
+        const errRes = { inserted: 0, skipped: 0, fetched: 0, prepared: 0, error: errMsg };
+        await recordDisasterIngestStatus('firms', errRes);
+        return errRes;
+      } else {
+        geo = { type: 'FeatureCollection', features: mergedFeatures };
+        console.log(`🔥 FIRMS: Parsed ${mergedFeatures.length} fire detections across ${regionsOk}/${FIRMS_USA_BBOXES.length} USA regions`);
       }
-    } else if (useAuth && (contentType.includes('csv') || contentType.includes('text/plain'))) {
-      // Parse CSV response
-      const csvText = text;
-      const lines = csvText.trim().split('\n');
-      if (lines.length < 2) {
-        console.log('🔥 FIRMS: No fire data found');
-        return { inserted: 0, skipped: 0 };
-      }
-      
-      // Parse CSV header
-      const headers = lines[0].split(',').map(h => h.trim());
-      const latIdx = headers.indexOf('latitude');
-      const lngIdx = headers.indexOf('longitude');
-      const dateIdx = headers.indexOf('acq_date');
-      const timeIdx = headers.indexOf('acq_time');
-      // VIIRS CSV uses bright_ti4; MODIS uses brightness
-      const brightIdx = headers.indexOf('bright_ti4') >= 0 ? headers.indexOf('bright_ti4') : headers.indexOf('brightness');
-      const confIdx = headers.indexOf('confidence');
-      const frpIdx = headers.indexOf('frp');
-      const daynightIdx = headers.indexOf('daynight');
-      
-      // Convert CSV to GeoJSON-like structure
-      geo = {
-        type: 'FeatureCollection',
-        features: []
-      };
-      
-      for (let i = 1; i < lines.length; i++) {
-        const values = lines[i].split(',');
-        const lat = parseFloat(values[latIdx]);
-        const lng = parseFloat(values[lngIdx]);
-        if (isNaN(lat) || isNaN(lng)) continue;
-        
-        geo.features.push({
-          type: 'Feature',
-          geometry: {
-            type: 'Point',
-            coordinates: [lng, lat]
-          },
-          properties: {
-            acq_date: values[dateIdx]?.trim() || '',
-            acq_time: values[timeIdx]?.trim() || '',
-            brightness: values[brightIdx] ? parseFloat(values[brightIdx]) : null,
-            bright_ti4: values[brightIdx] ? parseFloat(values[brightIdx]) : null,
-            confidence: values[confIdx] ? values[confIdx].trim() : '',
-            frp: frpIdx >= 0 && values[frpIdx] ? parseFloat(values[frpIdx]) : null,
-            daynight: daynightIdx >= 0 ? values[daynightIdx]?.trim() : '',
-            id: `${lat},${lng},${values[dateIdx] || Date.now()}`
-          }
-        });
-      }
-      
-      console.log(`🔥 FIRMS: Parsed ${geo.features.length} fire detections from CSV`);
-    } else if (contentType.includes('json')) {
-      geo = await resp.json();
     } else {
-      const text = await resp.text();
-      console.warn(`FIRMS returned unexpected format: ${contentType} - ${text.substring(0, 200)}`);
-      return { inserted: 0, skipped: 0 };
+      const url = 'https://firms.modaps.eosdis.nasa.gov/api/country/v3/viirs/USA/1';
+      console.log('🔥 FIRMS: Using public GeoJSON feed (no API key found)');
+      const resp = await fetch(url);
+      const contentType = resp.headers.get('content-type') || '';
+      if (!resp.ok) {
+        const text = await resp.text();
+        const errMsg = `FIRMS public feed HTTP ${resp.status} - ${text.substring(0, 200)}`;
+        console.warn(errMsg);
+        const errRes = { inserted: 0, skipped: 0, fetched: 0, prepared: 0, error: errMsg };
+        await recordDisasterIngestStatus('firms', errRes);
+        return errRes;
+      }
+      if (contentType.includes('json')) {
+        geo = await resp.json();
+      } else {
+        const text = await resp.text();
+        const errMsg = `FIRMS returned unexpected format: ${contentType} - ${text.substring(0, 200)}`;
+        console.warn(errMsg);
+        const errRes = { inserted: 0, skipped: 0, fetched: 0, prepared: 0, error: errMsg };
+        await recordDisasterIngestStatus('firms', errRes);
+        return errRes;
+      }
     }
   } catch (e) {
     console.warn('FIRMS fetch failed:', e.message);
-    return { inserted: 0, skipped: 0, fetched: 0, prepared: 0, error: e.message };
+    const errRes = { inserted: 0, skipped: 0, fetched: 0, prepared: 0, error: e.message };
+    await recordDisasterIngestStatus('firms', errRes);
+    return errRes;
   }
   const feats = (geo && geo.features) ? geo.features : [];
 
@@ -1281,6 +1367,7 @@ export async function ingestFirmsNrt() {
     },
   };
   console.log(`🔥 FIRMS: Inserted ${summary.inserted}, skipped ${summary.skipped}, fetched ${summary.fetched}, cluster events ${summary.clusterEvents}`);
+  await recordDisasterIngestStatus('firms', summary);
   return summary;
 }
 
@@ -1325,7 +1412,9 @@ export async function ingestUsgsQuakes() {
     geo = await resp.json();
   } catch (e) {
     console.warn('USGS fetch failed:', e.message);
-    return { inserted: 0, skipped: 0 };
+    const errRes = { inserted: 0, skipped: 0, fetched: 0, prepared: 0, error: e.message };
+    await recordDisasterIngestStatus('usgs', errRes);
+    return errRes;
   }
   const feats = (geo && geo.features) ? geo.features : [];
   const thresholds = getUsgsQualityThresholds();
@@ -1384,7 +1473,10 @@ export async function ingestUsgsQuakes() {
     if (rec.county_fips) batch.push(rec);
   }
   console.log(`🌍 USGS: Filtered ${filteredByMag} below mag/sig floor; prepared ${batch.length} records for database insertion`);
-  return upsertDisasters(batch);
+  const result = await upsertDisasters(batch);
+  const summary = { ...result, fetched: feats.length, prepared: batch.length };
+  await recordDisasterIngestStatus('usgs', summary);
+  return summary;
 }
 
 /** NOAA/NWS CAP Alerts (US) **/
@@ -1400,7 +1492,9 @@ export async function ingestNwsCap(options = {}) {
     data = await resp.json();
   } catch (e) {
     console.warn('NWS CAP fetch failed:', e.message);
-    return { inserted: 0, skipped: 0 };
+    const errRes = { inserted: 0, skipped: 0, fetched: 0, prepared: 0, error: e.message };
+    await recordDisasterIngestStatus(source, errRes);
+    return errRes;
   }
   const feats = (data && data.features) ? data.features : [];
   console.log(`🌤️  NWS: Fetched ${feats.length} active alerts`);
@@ -1493,7 +1587,10 @@ export async function ingestNwsCap(options = {}) {
     if (rec.county_fips) batch.push(rec);
   }
   console.log(`🌤️  NWS: Prepared ${batch.length} records for database insertion`);
-  return upsertDisasters(batch);
+  const result = await upsertDisasters(batch);
+  const summary = { ...result, fetched: feats.length, prepared: batch.length };
+  await recordDisasterIngestStatus(source, summary);
+  return summary;
 }
 
 /** FEMA Disaster Declarations (last 90 days by declarationDate or incidentBeginDate) **/
@@ -1524,7 +1621,9 @@ export async function ingestFema() {
     data = await resp.json();
   } catch (e) {
     console.warn('⚠️  FEMA fetch failed:', e.message);
-    return { inserted: 0, skipped: 0, fetched: 0, prepared: 0, error: e.message };
+    const errRes = { inserted: 0, skipped: 0, fetched: 0, prepared: 0, error: e.message };
+    await recordDisasterIngestStatus('fema', errRes);
+    return errRes;
   }
 
   const disasters = data.DisasterDeclarationsSummaries || [];
@@ -1585,6 +1684,7 @@ export async function ingestFema() {
     prepared: batch.length,
   };
   console.log(`🏛️  FEMA: Inserted ${summary.inserted}, skipped ${summary.skipped}, fetched ${summary.fetched}`);
+  await recordDisasterIngestStatus('fema', summary);
   return summary;
 }
 

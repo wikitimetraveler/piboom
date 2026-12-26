@@ -362,8 +362,13 @@ function buildDisasterGridRow(r, allRows, idx, relatedLookup) {
     cameraDataKey = `camera_grid_${idx}_${Date.now()}`;
     window.cameraDataStore[cameraDataKey] = r;
   }
+  const isExpiredAlert = (source === 'nws' || source === 'nhc')
+    && Number.isFinite(endMs)
+    && endMs < Date.now();
   let rowClasses = eventType ? [`disaster-${eventType}`] : [];
-  if (r.start_time) {
+  if (isExpiredAlert) {
+    rowClasses.push('disaster-expired');
+  } else if (r.start_time) {
     const hoursAgo = (Date.now() - new Date(r.start_time).getTime()) / (1000 * 60 * 60);
     if (hoursAgo < 24) rowClasses.push('disaster-active');
   }
@@ -376,6 +381,7 @@ function buildDisasterGridRow(r, allRows, idx, relatedLookup) {
     state,
     startTime: startMs,
     endTime: endMs,
+    isExpired: isExpiredAlert,
     title,
     riskScore,
     isCamera,
@@ -416,9 +422,16 @@ function initDisastersGrid() {
     {
       field: 'endTime',
       headerName: 'End',
-      width: 175,
+      width: 190,
       filter: 'agDateColumnFilter',
-      valueFormatter: (p) => (p.value ? new Date(p.value).toLocaleString() : '')
+      valueFormatter: (p) => (p.value ? new Date(p.value).toLocaleString() : ''),
+      cellRenderer: (params) => {
+        const formatted = params.value ? new Date(params.value).toLocaleString() : '';
+        if (params.data?.isExpired) {
+          return htmlCellRenderer(`<span class="badge text-bg-secondary me-1" title="Alert end time has passed">Expired</span>${formatted}`);
+        }
+        return formatted;
+      }
     },
     { field: 'title', headerName: 'Title', minWidth: 200, flex: 2, filter: 'agTextColumnFilter' },
     {

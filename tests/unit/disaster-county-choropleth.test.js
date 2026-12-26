@@ -22,6 +22,7 @@ await jest.unstable_mockModule('../../services/disasters.service.js', () => ({
   ingestCaFireCameras: jest.fn(),
   backfillDisasterGeocodes: jest.fn(),
   pruneOldDisasters: jest.fn(),
+  getDisasterIngestStatus: jest.fn(),
 }));
 
 await jest.unstable_mockModule('../../services/hazard-webcam-ingest.service.js', () => ({
@@ -74,6 +75,7 @@ await jest.unstable_mockModule('../../services/loan-pipeline.service.js', () => 
 
 await jest.unstable_mockModule('../../services/disaster-risk.service.js', () => ({
   default: {},
+  batchAnalyzeRisk: jest.fn().mockResolvedValue([]),
 }));
 
 const { cameraCountySummaryByState } = await import('../../controllers/disasters.controller.js');

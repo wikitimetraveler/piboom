@@ -38,6 +38,7 @@
     <link rel="stylesheet" href="/finance/css/disaster-ai-scan-card.css" />
     <script src="https://cdn.jsdelivr.net/gh/davidshimjs/qrcodejs@gh-pages/qrcode.min.js"></script>
     <script src="/shared/js/open-suite-bar.js" defer></script>
+    <script src="/finance/js/disaster-desk-nav.js" defer></script>
   </head>
   <body class="du-page">
     <script src="/finance/js/disaster-heygen-popup.js"></script>
@@ -45,18 +46,18 @@
       <div class="loading-container">
         <div class="loading-icon-ring"><i class="bi bi-globe-americas" aria-hidden="true"></i></div>
         <div class="loading-title">Unified Disaster Intelligence</div>
-        <div class="loading-subtitle" id="loadingIngestSubtitle">Loading hazard lens map…</div>
+        <div class="loading-subtitle" id="loadingIngestSubtitle">Loading 90-day nationwide hazard view…</div>
         <div class="data-stream" aria-hidden="true">
           <span class="data-icon" style="--delay: 0"><i class="bi bi-shield-check"></i></span>
           <span class="data-icon" style="--delay: 1"><i class="bi bi-fire"></i></span>
           <span class="data-icon" style="--delay: 2"><i class="bi bi-geo-alt"></i></span>
           <span class="data-icon" style="--delay: 3"><i class="bi bi-cloud-lightning"></i></span>
-          <span class="data-icon" style="--delay: 4"><i class="bi bi-tornado"></i></span>
+          <span class="data-icon" style="--delay: 4"><i class="bi bi-hurricane"></i></span>
         </div>
         <div class="loading-progress-disaster">
           <div class="loading-progress-bar-disaster" id="loadingProgressBarDisaster"></div>
         </div>
-        <div class="loading-text" id="loadingStatusDisaster">Choose a state and county to begin…</div>
+        <div class="loading-text" id="loadingStatusDisaster">Loading 90-day USA view — pick a state or county to narrow…</div>
         <div class="circuit-container" aria-hidden="true">
           <div class="circuit-node" style="--delay: 0"></div>
           <div class="circuit-node" style="--delay: 1"></div>
@@ -77,27 +78,20 @@
             <h1 class="mb-1"><i class="bi-shield-exclamation me-2"></i>Unified Disasters</h1>
             <p class="du-hero-lead small text-white-50 mb-0">FEMA, NASA FIRMS, USGS, NOAA/NWS, and NHC on one map. Review county hotspots, then open a property list for a portfolio check.</p>
             <nav class="du-workflow-strip" id="workflowStripDesktop" aria-label="Workflow: Place, Hotspots, Spreadsheet, Loans, Tools">
-              <button type="button" class="du-workflow-strip-btn" data-du-section-target="duGeoStage" data-du-section-step="1"><span class="step-num">1</span> Map &amp; Place</button>
-              <button type="button" class="du-workflow-strip-btn du-workflow-strip-active" data-du-section-target="collapseRiskIntel" data-du-section-step="2" aria-current="step"><span class="step-num">2</span> Hotspots</button>
+              <button type="button" class="du-workflow-strip-btn du-workflow-strip-active" data-du-section-target="duGeoStage" data-du-section-step="1" aria-current="step"><span class="step-num">1</span> Map &amp; Place</button>
+              <button type="button" class="du-workflow-strip-btn" data-du-section-target="collapseRiskIntel" data-du-section-step="2"><span class="step-num">2</span> Hotspots</button>
               <button type="button" class="du-workflow-strip-btn" data-du-section-target="collapseSpreadsheet" data-du-section-step="3"><span class="step-num">3</span> Spreadsheet Risk Analyzer</button>
               <button type="button" class="du-workflow-strip-btn" data-du-section-target="collapseLoans" data-du-section-step="4"><span class="step-num">4</span> Sample loans</button>
             </nav>
             <!-- Mobile mirror of the same path (desktop strip is authoritative on lg+) -->
             <ul class="du-workflow-pills" id="workflowHint" aria-label="Workflow steps">
-              <li><button type="button" class="du-workflow-pill-btn" data-du-section-target="duGeoStage" data-du-section-step="1"><span class="step-num">1</span> Place</button></li>
-              <li class="du-workflow-pill-active"><button type="button" class="du-workflow-pill-btn" data-du-section-target="collapseRiskIntel" data-du-section-step="2"><span class="step-num">2</span> Hotspots</button></li>
+              <li class="du-workflow-pill-active"><button type="button" class="du-workflow-pill-btn" data-du-section-target="duGeoStage" data-du-section-step="1"><span class="step-num">1</span> Place</button></li>
+              <li><button type="button" class="du-workflow-pill-btn" data-du-section-target="collapseRiskIntel" data-du-section-step="2"><span class="step-num">2</span> Hotspots</button></li>
               <li><button type="button" class="du-workflow-pill-btn" data-du-section-target="collapseSpreadsheet" data-du-section-step="3"><span class="step-num">3</span> Spreadsheet</button></li>
               <li><button type="button" class="du-workflow-pill-btn" data-du-section-target="collapseLoans" data-du-section-step="4"><span class="step-num">4</span> Loans</button></li>
             </ul>
           </div>
-          <div class="du-hero-actions d-flex flex-wrap gap-2 align-items-center" aria-label="Disaster desk pages">
-            <a class="btn btn-outline-light btn-sm" href="disasters-hurricanes.html"><i class="bi-hurricane"></i> Hurricanes</a>
-            <a class="btn btn-outline-light btn-sm" href="disasters-governor-declarations.html" title="Editable governor SoE and FEMA DR/EM/FM list"><i class="bi-megaphone"></i> Governor declarations</a>
-            <a class="btn btn-outline-light btn-sm" href="/finance/disaster-policy/" title="Credit Admin Declared / Pending policy desk"><i class="bi-clipboard2-check"></i> Policy Desk</a>
-            <a class="btn btn-outline-light btn-sm" href="disasters-webcams.html"><i class="bi-camera-video"></i> Webcams</a>
-            <a class="btn btn-outline-light btn-sm" href="disasters-encompass-map.html" title="Optional fullscreen Google map · live proximity loan pins"><i class="bi-geo-alt"></i> Proximity map</a>
-            <a class="btn btn-outline-light btn-sm" href="/disaster-impact-graph.html" title="Persisted graph NEAR — as-of reseed, not live /near"><i class="bi-diagram-3"></i> Impact Graph</a>
-            <a class="btn btn-outline-light btn-sm" href="pipeline-risk-dashboard.html" title="Pipeline ops triage"><i class="bi-bar-chart"></i> Pipeline</a>
+          <div class="du-hero-actions d-flex flex-wrap gap-2 align-items-center" data-disaster-desk-nav data-current="unified" aria-label="Disaster desk pages">
             <button type="button" class="btn btn-warning btn-sm" id="refreshBtnHero" title="Fetch FEMA, FIRMS, USGS, NWS, NHC live APIs and upsert into Postgres (1–3 min)">
               <i class="bi bi-cloud-download"></i> Pull all sources
             </button>
@@ -458,7 +452,7 @@
           </button>
           <button type="button" class="source-chip source-chip-active freshness-ok" data-source="nhc" onclick="toggleUnifiedSourceChip(this, 'nhc')">
             <span class="freshness-dot" aria-hidden="true"></span>
-            <i class="bi bi-tornado"></i> NHC
+            <i class="bi bi-hurricane"></i> NHC
             <span class="source-chip-count" data-source-count="nhc">0</span>
             <span class="source-chip-db-total" data-source-db="nhc" hidden></span>
           </button>
@@ -532,7 +526,7 @@
             <button type="button" class="btn btn-outline-warning btn-sm" id="duExportCinematicKmlToolbarBtn" onclick="exportCinematicDisasterKml()" disabled title="Select a disaster in the grid first">
               <i class="bi bi-globe-americas"></i> Google Earth KML
             </button>
-            <button type="button" class="btn btn-outline-primary btn-sm" id="applyBtn" title="Clear all filters, wipe grid filters, and reload grid fresh"><i class="bi-arrow-repeat"></i> Reload grid</button>
+            <button type="button" class="btn btn-outline-primary btn-sm" id="applyBtn" title="Reload the disasters grid for the current area and filters"><i class="bi-arrow-repeat"></i> Reload grid</button>
             <a class="btn btn-outline-secondary btn-sm" href="#refreshBtnHero" id="duJumpToPullLink" title="Jump to primary Pull control in the hero">
               <i class="bi bi-cloud-download"></i> Pull (hero)
             </a>
@@ -894,7 +888,7 @@
                     <label class="form-check-label small" for="skipFemaCheck">Skip FEMA on refresh</label>
                   </div>
                   <a class="btn btn-outline-secondary btn-sm" href="/api/disasters/export.csv"><i class="bi-download"></i> Export CSV</a>
-                  <button type="button" class="btn btn-outline-primary btn-sm du-apply-filters-btn" title="Clear all filters, wipe grid filters, and reload grid fresh"><i class="bi-arrow-repeat"></i> Reload grid</button>
+                  <button type="button" class="btn btn-outline-primary btn-sm du-apply-filters-btn" title="Reload the disasters grid for the current area and filters"><i class="bi-arrow-repeat"></i> Reload grid</button>
                 </div>
               </div>
             </div>
@@ -929,7 +923,7 @@
                     </div>
                     <div class="d-flex flex-wrap align-items-center gap-2">
                       <input type="text" id="disastersQuickFilter" class="form-control form-control-sm" style="max-width: 280px;" placeholder="Quick filter (e.g. CA, wildfire, USGS)…" aria-label="Quick filter disasters grid">
-                      <button type="button" class="btn btn-outline-primary btn-sm du-apply-filters-btn" id="duReloadGridToolbarBtn" title="Clear all filters, wipe grid filters, and reload grid fresh"><i class="bi-arrow-repeat"></i> Reload grid</button>
+                      <button type="button" class="btn btn-outline-primary btn-sm du-apply-filters-btn" id="duReloadGridToolbarBtn" title="Reload the disasters grid for the current area and filters"><i class="bi-arrow-repeat"></i> Reload grid</button>
                     </div>
                   </div>
                   <div class="du-grid-shell position-relative">
@@ -996,7 +990,7 @@
             aria-controls="collapseEncompassMap"
           >
             <span class="du-section-title">
-              <span class="du-section-step-pill" aria-hidden="true">3</span>
+              <span class="du-section-step-pill" aria-hidden="true">4</span>
               <i class="bi bi-geo-alt" aria-hidden="true"></i>
               <h2 class="du-section-heading mb-0">Proximity map</h2>
             </span>
@@ -1007,7 +1001,7 @@
               <div class="card-header d-flex flex-wrap justify-content-between align-items-start gap-2">
                 <div>
                   <strong><i class="bi-geo-alt"></i> Proximity map</strong>
-                  <small class="text-muted d-block">Selected event + nearby mocked loan pins · ops triage rank — not a loss probability</small>
+                  <small class="text-muted d-block">Selected event + nearby sample loan pins · ops triage rank — not a loss probability</small>
                 </div>
                 <div class="d-flex flex-wrap align-items-center gap-2">
                   <small id="duMapMarkerStatus" class="text-muted" hidden></small>
@@ -1044,17 +1038,17 @@
           <div id="collapseLoans" class="collapse du-section-card-body" aria-labelledby="headingLoans">
             <div class="d-flex flex-wrap align-items-start gap-3 mb-3">
               <div class="flex-grow-1" style="min-width: 12rem;">
-                <p class="small fw-semibold mb-1"><i class="bi bi-qr-code me-1" aria-hidden="true"></i>Step 3 · Processor expert</p>
-                <p class="small text-muted mb-0">Click the card to flip · scan the QR on your phone to open AI triage for mocked loans and nearby cameras.</p>
+                <p class="small fw-semibold mb-1"><i class="bi bi-qr-code me-1" aria-hidden="true"></i>Step 4 · Processor expert</p>
+                <p class="small text-muted mb-0">Click the card to flip · scan the QR on your phone to open AI triage for sample loans and nearby cameras.</p>
               </div>
               <div id="disasterAiScanCardMount" class="flex-shrink-0" aria-label="AI scan share card"></div>
             </div>
             <div id="disasterWebGpuAgentMount" class="du-hazard-agent-mount mb-3" aria-label="Hazard on-device and OpenAI model panel"></div>
             <div class="du-loan-pills-menu mb-3">
-              <ul class="nav nav-pills du-loan-panel-pills mb-2" id="duLoanPanelPills" role="tablist" aria-label="Mocked loan panels">
+              <ul class="nav nav-pills du-loan-panel-pills mb-2" id="duLoanPanelPills" role="tablist" aria-label="Sample loan panels">
                 <li class="nav-item" role="presentation">
                   <button type="button" class="nav-link active" id="duLoanPanelLoansTab" data-du-loan-panel="loans" role="tab" aria-selected="true" aria-controls="duLoanPanelLoans">
-                    <i class="bi bi-table me-1"></i>Mocked loans
+                    <i class="bi bi-table me-1"></i>Sample loans
                   </button>
                 </li>
                 <li class="nav-item" role="presentation">
@@ -1093,8 +1087,8 @@
             <div class="card du-data-panel" id="encompassLoansCard" style="display: none;">
               <div class="card-header d-flex flex-wrap justify-content-between align-items-start gap-2">
                 <div>
-                  <strong><i class="bi-bank"></i> Nearby mocked loan data</strong>
-                  <small class="text-muted d-block" id="encompassLoansSubtitle">Live proximity (<code>/near</code>) · demo loans · ops triage rank (0–15), not a loss probability</small>
+                  <strong><i class="bi-bank"></i> Nearby sample loans</strong>
+                  <small class="text-muted d-block" id="encompassLoansSubtitle">Live proximity (<code>/near</code>) · sample loans · ops triage rank (0–15), not a loss probability</small>
                 </div>
                 <div class="d-flex flex-wrap gap-2">
                   <button type="button" class="btn btn-sm btn-outline-warning" id="duExportCinematicKmlLoansBtn" onclick="exportCinematicDisasterKml()" disabled title="Select a disaster in the grid first">
@@ -1107,7 +1101,7 @@
                   <label class="form-label small mb-1" for="duLoanRadiusCustom">Custom radius (miles)</label>
                   <div class="d-flex flex-wrap align-items-center gap-2">
                     <input type="number" class="form-control form-control-sm" id="duLoanRadiusCustom" min="1" max="500" value="100" style="max-width: 7rem;" aria-describedby="duLoanRadiusCustomHint">
-                    <span class="small text-muted" id="duLoanRadiusCustomHint">Updates mocked loans and cameras on change</span>
+                    <span class="small text-muted" id="duLoanRadiusCustomHint">Updates sample loans and cameras on change</span>
                   </div>
                 </div>
                 <div id="duLoanPanelLoans" class="du-loan-panel" role="tabpanel" aria-labelledby="duLoanPanelLoansTab">
@@ -1127,7 +1121,7 @@
                       <p class="text-muted small mb-0">Select a disaster or loan to load cameras.</p>
                     </div>
                   </div>
-                  <p class="text-muted small mb-0 mt-2" id="duNearbyCamerasIdle">Select a disaster or mocked loan to load cameras.</p>
+                  <p class="text-muted small mb-0 mt-2" id="duNearbyCamerasIdle">Select a disaster or sample loan to load cameras.</p>
                 </div>
                 <div class="card mt-3 du-data-panel" id="duNearbyWeatherAlertsCard" style="display: none;">
                   <div class="card-header py-2">
@@ -1141,7 +1135,7 @@
                 <p class="text-muted small mb-0 mt-2" id="duNearbyWeatherAlertsIdle">Select a disaster to load nearby NOAA/NWS alerts.</p>
               </div>
             </div>
-            <p class="small text-muted mb-0" id="duMockedLoansIdle">Select a disaster in the grid to load mocked loan data, nearby fire cameras, and weather alerts.</p>
+            <p class="small text-muted mb-0" id="duMockedLoansIdle">Select a disaster in the grid to load sample loans, nearby fire cameras, and weather alerts.</p>
           </div>
         </div>
 

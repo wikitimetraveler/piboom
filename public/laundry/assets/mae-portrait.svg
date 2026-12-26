@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="Mae, floor lead">
+  <rect width="128" height="128" rx="64" fill="#123844"/>
+  <circle cx="64" cy="64" r="60" fill="#1b5564"/>
+  <ellipse cx="64" cy="118" rx="40" ry="22" fill="#0f6f86"/>
+  <circle cx="64" cy="58" r="28" fill="#f0c7a0"/>
+  <path d="M36 54c4-22 52-22 56 0-8-8-18-12-28-12s-20 4-28 12z" fill="#2a211c"/>
+  <path d="M38 50c2 16 8 22 8 22h-8c-4-8-4-16 0-22z" fill="#2a211c"/>
+  <path d="M90 50c-2 16-8 22-8 22h8c4-8 4-16 0-22z" fill="#2a211c"/>
+  <circle cx="54" cy="58" r="2.4" fill="#2a211c"/>
+  <circle cx="74" cy="58" r="2.4" fill="#2a211c"/>
+  <path d="M56 70c4 4 12 4 16 0" fill="none" stroke="#b56a4a" stroke-width="2" stroke-linecap="round"/>
+  <rect x="46" y="86" width="36" height="10" rx="5" fill="#f0b429"/>
+</svg>
