@@ -344,6 +344,13 @@ app.get(['/ski', '/ski/', '/ski/areas', '/ski/areas/', '/ski/cams', '/ski/cams/'
   });
 });
 
+app.get(['/vault', '/vault/'], (req, res, next) => {
+  if (path.extname(req.path)) return next();
+  res.sendFile(path.join(__dirname, 'public', 'vault', 'index.html'), (err) => {
+    if (err) next();
+  });
+});
+
 app.get('*', (req,res)=>{
   res.sendFile(path.join(__dirname, 'public', 'index.html'));
 });

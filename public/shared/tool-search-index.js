@@ -131,6 +131,7 @@
     { name: 'Local Spots', url: '/local/local-spots.html', category: 'Local', keywords: 'thrift spots map fountain valley goodwill 30 miles' },
     { name: 'Finds', url: '/finds/index.html', category: 'Local', keywords: 'thrift flea vintage collection AI' },
     { name: 'License-plate cameras', url: '/cameras/', category: 'Local', keywords: 'flock safety alpr lpr license plate reader camera map california surveillance deflock' },
+    { name: 'Obsidian Vault', url: '/vault/', category: 'Tools', keywords: 'obsidian vault markdown notes editor codemirror canvas wikilinks backlinks', requiresAuth: true },
     { name: 'Home', url: '/', category: 'Hub', keywords: 'hub index' },
   ];
 

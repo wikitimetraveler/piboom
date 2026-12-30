@@ -105,7 +105,9 @@
     "build:cameras": "npm run build --prefix apps/cameras",
     "build:alpr-cameras": "node scripts/tools/build-alpr-cameras.mjs",
     "dev:disaster-policy": "npm run dev --prefix apps/disaster-policy",
-    "build:disaster-policy": "npm run build --prefix apps/disaster-policy"
+    "build:disaster-policy": "npm run build --prefix apps/disaster-policy",
+    "dev:vault": "npm run dev --prefix apps/vault",
+    "build:vault": "npm run build --prefix apps/vault"
   },
   "dependencies": {
     "@google-cloud/speech": "^5.0.0",

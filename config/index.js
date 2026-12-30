@@ -21,6 +21,9 @@ const DEV_MODE = isCloudDeployment
 export const config = {
   port: Number(process.env.PORT || 3000),
   musicDir: path.resolve(process.env.MUSIC_DIR || path.join(__dirname, '..', 'music')),
+  obsidianVaultDir: (process.env.OBSIDIAN_VAULT_DIR || '').trim()
+    ? path.resolve(process.env.OBSIDIAN_VAULT_DIR.trim())
+    : '',
   defaultVolume: Number(process.env.DEFAULT_VOLUME || 70),
   mode: (process.env.MODE || DEV_MODE).toLowerCase(), // 'pi' or 'cloud'
   

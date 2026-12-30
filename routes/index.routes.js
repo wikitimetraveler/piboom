@@ -78,6 +78,7 @@ import wolfmanLivekitRoutes from './wolfman-livekit.routes.js';
 import corgiRoutes from './corgi.routes.js';
 import eadRoutes from './ead.routes.js';
 import alprCamerasRoutes from './alpr-cameras.routes.js';
+import obsidianVaultRoutes from './obsidian-vault.routes.js';
 
 export default function buildRoutes(io) {
   const api = Router();
@@ -157,6 +158,7 @@ export default function buildRoutes(io) {
   api.use('/corgi', corgiRoutes);
   api.use('/ead', eadRoutes);
   api.use('/alpr-cameras', alprCamerasRoutes);
+  api.use('/obsidian', obsidianVaultRoutes);
   api.use('/', musicHistoryRoutes); // Music history and concert finder
   return api;
 }

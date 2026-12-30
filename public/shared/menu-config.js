@@ -166,6 +166,7 @@
     { href: '/local/local-spots.html#fvThrift', icon: 'bi-shop', label: 'Thrift near home', title: 'Thrift stores within 30 miles of Fountain Valley or Hesperia' },
     { href: '/local/local-spots.html', icon: 'bi-geo-alt-fill', label: 'Local Spots' },
     { href: '/cameras/', icon: 'bi-camera-video', label: 'License-plate cameras', title: 'Map of Flock and other license-plate cameras in California, from OpenStreetMap' },
+    { href: '/vault/', icon: 'bi-journal-bookmark-fill', label: 'Obsidian Vault', title: 'View and edit Obsidian Markdown notes and JSON Canvas files' },
     { href: '/finds/index.html', icon: 'bi-search-heart', label: 'Finds' },
     { divider: true },
     { href: '/', icon: 'bi-house', label: 'Home' },
