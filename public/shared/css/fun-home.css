@@ -2805,3 +2805,160 @@ body.is-intro-splash #funIntroClose {
     display: none;
   }
 }
+
+/* Old bank-vault door — home link into /vault/ */
+.fun-hero__cta-row--vault {
+  justify-content: center;
+}
+
+.fun-vault-door {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.9rem;
+  padding: 0.45rem 1.15rem 0.45rem 0.45rem;
+  border-radius: 999px;
+  text-decoration: none;
+  color: #f3e6c4;
+  background:
+    linear-gradient(180deg, rgba(255, 236, 190, 0.16), transparent 42%),
+    linear-gradient(145deg, #3a3f46 0%, #1c2026 48%, #0d0f12 100%);
+  border: 1px solid #8d7340;
+  box-shadow:
+    0 12px 28px rgba(0, 0, 0, 0.45),
+    inset 0 1px 0 rgba(255, 236, 190, 0.28),
+    inset 0 -2px 0 rgba(0, 0, 0, 0.45);
+  transition: transform 0.25s ease, box-shadow 0.25s ease;
+}
+
+.fun-vault-door:hover {
+  transform: translateY(-3px);
+  color: #fff6dc;
+  box-shadow:
+    0 16px 34px rgba(0, 0, 0, 0.55),
+    inset 0 1px 0 rgba(255, 236, 190, 0.4);
+}
+
+.fun-vault-door:focus-visible {
+  outline: 2px solid #e4c57a;
+  outline-offset: 3px;
+}
+
+.fun-vault-door__steel {
+  position: relative;
+  display: block;
+  width: 3.4rem;
+  height: 3.4rem;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 35% 30%, #d7dde4 0%, #8b949e 28%, #4d555e 62%, #2a3036 100%);
+  border: 2px solid #c4a15a;
+  box-shadow:
+    inset 0 0 0 3px #2c3136,
+    inset 0 0 0 5px #9aa3ad,
+    0 2px 6px rgba(0, 0, 0, 0.45);
+}
+
+.fun-vault-door__steel--card {
+  width: 3.1rem;
+  height: 3.1rem;
+}
+
+.fun-vault-door__rivet {
+  position: absolute;
+  width: 0.38rem;
+  height: 0.38rem;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #f0d48a, #8a6a2e 70%);
+  box-shadow: 0 0 0 1px rgba(40, 28, 8, 0.55);
+}
+
+.fun-vault-door__rivet--tl { top: 0.28rem; left: 0.28rem; }
+.fun-vault-door__rivet--tr { top: 0.28rem; right: 0.28rem; }
+.fun-vault-door__rivet--bl { bottom: 0.28rem; left: 0.28rem; }
+.fun-vault-door__rivet--br { bottom: 0.28rem; right: 0.28rem; }
+
+.fun-vault-door__ring {
+  position: absolute;
+  inset: 0.72rem;
+  border-radius: 50%;
+  border: 2px solid #d4b36a;
+  box-shadow: inset 0 0 0 1px rgba(40, 28, 8, 0.4);
+}
+
+.fun-vault-door__dial {
+  position: absolute;
+  inset: 1.05rem;
+  border-radius: 50%;
+  background:
+    repeating-conic-gradient(from 0deg, #1a1d21 0 8deg, #c9b27a 8deg 10deg),
+    radial-gradient(circle at 40% 35%, #f4e2b0, #8d7340 70%);
+  border: 1px solid #f0d48a;
+}
+
+.fun-vault-door__spoke {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 0.85rem;
+  height: 0.14rem;
+  margin: -0.07rem 0 0 -0.08rem;
+  background: #f3e6c4;
+  border-radius: 2px;
+  transform: rotate(-28deg);
+  transform-origin: left center;
+}
+
+.fun-vault-door__handle {
+  position: absolute;
+  right: 0.42rem;
+  top: 50%;
+  width: 0.28rem;
+  height: 0.85rem;
+  margin-top: -0.42rem;
+  border-radius: 2px;
+  background: linear-gradient(90deg, #f0d48a, #8a6a2e);
+}
+
+.fun-vault-door__copy {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.05rem;
+  line-height: 1.05;
+}
+
+.fun-vault-door__eyebrow {
+  font-family: var(--fun-font-body);
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #d4b36a;
+}
+
+.fun-vault-door__name {
+  font-family: "Cinzel", "Palatino Linotype", Georgia, serif;
+  font-size: 1.12rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: #f7edd2;
+}
+
+.fun-card--vault {
+  --fun-card-accent: #b0893e;
+}
+
+.fun-card__icon--vault {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  width: auto;
+  height: auto;
+  padding: 0;
+}
+
+.fun-card--vault .fun-card__title {
+  font-family: "Cinzel", "Palatino Linotype", Georgia, serif;
+  letter-spacing: 0.06em;
+}

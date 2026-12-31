@@ -28,23 +28,23 @@ interface CodeMirrorEditorProps {
 
 const lightTheme = EditorView.theme({
   '&': {
-    backgroundColor: '#ffffff',
-    color: '#1e293b',
+    backgroundColor: '#f3e6c8',
+    color: '#2a2116',
   },
   '.cm-gutters': {
-    backgroundColor: '#f8fafc',
-    color: '#94a3b8',
-    borderRight: '1px solid rgba(74, 144, 164, 0.14)',
+    backgroundColor: '#e7d3a8',
+    color: '#7a6544',
+    borderRight: '1px solid rgba(122, 90, 40, 0.28)',
   },
   '.cm-activeLine': {
-    backgroundColor: 'rgba(74, 144, 164, 0.06)',
+    backgroundColor: 'rgba(176, 137, 62, 0.12)',
   },
   '.cm-activeLineGutter': {
-    backgroundColor: 'rgba(74, 144, 164, 0.1)',
-    color: '#334155',
+    backgroundColor: 'rgba(176, 137, 62, 0.18)',
+    color: '#3d2e18',
   },
   '.cm-cursor': {
-    borderLeftColor: '#4a90a4',
+    borderLeftColor: '#6b4e22',
   },
 });
 

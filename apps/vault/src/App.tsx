@@ -372,8 +372,9 @@ export default function App() {
   if (loading) {
     return (
       <div className="vault-state-screen">
+        <div className="vault-door-mark" aria-hidden="true" />
         <i className="bi bi-arrow-repeat vault-spin" />
-        <p>Connecting to Obsidian vault...</p>
+        <p>Turning the vault dial...</p>
       </div>
     );
   }
@@ -382,11 +383,10 @@ export default function App() {
     return (
       <div className="vault-state-screen">
         <div className="vault-state-card">
-          <i className="bi bi-shield-lock vault-state-icon" />
-          <h1>Sign in required</h1>
+          <div className="vault-door-mark" aria-hidden="true" />
+          <h1>Vault locked</h1>
           <p>
-            The Obsidian vault viewer reuses your existing DevConnect Labs write session cookie to
-            protect private notes.
+            Sign in to open the steel door and read the private notes inside.
           </p>
           <button type="button" className="vault-btn-primary" onClick={handleSignIn}>
             <i className="bi bi-box-arrow-in-right" /> Sign in
@@ -424,8 +424,8 @@ export default function App() {
         <aside className="vault-sidebar">
           <div className="vault-sidebar-head">
             <div className="vault-brand" title={status.vaultName}>
-              <i className="bi bi-journal-bookmark-fill" />
-              <span>{status.vaultName || 'Obsidian Vault'}</span>
+              <span className="vault-door-mark vault-door-mark--sm" aria-hidden="true" />
+              <span>{status.vaultName || 'Vault'}</span>
             </div>
             <div className="vault-sidebar-actions">
               <button
@@ -672,7 +672,7 @@ export default function App() {
                   <CodeMirrorEditor
                     value={draft}
                     noteKind={activeNote.noteKind}
-                    darkMode={darkMode}
+                    darkMode={false}
                     readOnly={!status.writable}
                     onChange={setDraft}
                     onSave={() => void handleSave(false)}
