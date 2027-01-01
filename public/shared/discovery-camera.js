@@ -32,27 +32,16 @@
     return DEFAULT_UNAVAILABLE;
   }
 
-  async function getDiscoveryCameraVideoStream() {
+  function getDiscoveryCameraVideoStream() {
     if (!navigator.mediaDevices || typeof navigator.mediaDevices.getUserMedia !== 'function') {
       var nx = new Error('Camera API not supported');
       nx.name = 'NotSupportedError';
-      throw nx;
+      return Promise.reject(nx);
     }
 
-    try {
-      var q = navigator.permissions && navigator.permissions.query;
-      if (typeof q === 'function') {
-        var status = await q.call(navigator.permissions, { name: 'camera' });
-        if (status && status.state === 'denied') {
-          var denied = new Error('Camera permission denied');
-          denied.name = 'NotAllowedError';
-          throw denied;
-        }
-      }
-    } catch (e) {
-      if (e && e.name === 'NotAllowedError') throw e;
-    }
-
+    // Call getUserMedia directly inside the user gesture without awaiting
+    // navigator.permissions.query(), which can drop transient user activation
+    // on Safari/WebKit and block recovery from a stale denied state.
     return navigator.mediaDevices.getUserMedia(VIDEO_CONSTRAINTS);
   }
 

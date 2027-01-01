@@ -22,6 +22,7 @@ let lastCompleteAt = 0;
  * GET path under /ws/2 (e.g. '/artist', '/recording/foo').
  * Params merged with fmt=json unless overridden.
  * Requests are serialized globally so bursts respect ~1 request/second.
+ * Retries transiently on 503/429 with backoff.
  *
  * @param {string} path - Resource path after .../ws/2 (with or without leading slash)
  * @param {Record<string, string|number>} [params]
@@ -39,14 +40,27 @@ export function mbGet(path, params = {}) {
       await new Promise((r) => setTimeout(r, wait));
     }
     try {
-      return await axios.get(url, {
-        params: mergedParams,
-        headers: {
-          'User-Agent': MUSICBRAINZ_USER_AGENT,
-          Accept: 'application/json'
-        },
-        timeout: 45000
-      });
+      let attempt = 0;
+      while (true) {
+        try {
+          return await axios.get(url, {
+            params: mergedParams,
+            headers: {
+              'User-Agent': MUSICBRAINZ_USER_AGENT,
+              Accept: 'application/json'
+            },
+            timeout: 45000
+          });
+        } catch (err) {
+          const status = err?.response?.status;
+          if ((status === 503 || status === 429) && attempt < 2) {
+            attempt += 1;
+            await new Promise((r) => setTimeout(r, attempt * 2500));
+            continue;
+          }
+          throw err;
+        }
+      }
     } finally {
       lastCompleteAt = Date.now();
     }

@@ -1,9 +1,9 @@
-// calculations.js
+// calculationEngine.js
 // ============================================================================
 // Calculations Engine - Reusable Calculator Framework (DAG-lite enabled)
 // ============================================================================
 // @author David Lane
-// @version 2.0.0
+// @version 2.1.0
 // ============================================================================
 
 // Fallback to global calcMath if available; otherwise use empty object (caller can inject).
@@ -23,8 +23,11 @@ class CalculationsEngine {
 
       // Host-compat knobs (Encompass / embedded browsers can be quirky)
       listenToChange = true,      // add 'change' listeners alongside 'input'
-      enableReentryGuard = true,  // prevent root calls while cascading
-      onCellComputed = null       // ({ resultId, value, calculation }) when a result value changes
+      enableReentryGuard = true,  // queue root calls while cascading
+      dropOnReentry = false,      // set true to restore legacy drop-while-computing behavior
+      onCellComputed = null,      // ({ resultId, value, raw, calculation }) when a result value changes
+      formatResult = null,        // ({ resultId, value, raw, calculation }) => string
+      dispatchEvents = false      // dispatch input/change events on computed outputs
     } = {}
   ) {
     this.groups = config?.groups || [];
@@ -37,22 +40,55 @@ class CalculationsEngine {
     this.enableDagLite = enableDagLite;
     this.maxCascadeDepth = maxCascadeDepth;
     this.dependentsByInputId = new Map(); // inputId -> Set(resultId)
+    this._topoOrder = [];
+    this._topoRank = new Map(); // resultId -> topo index
+    this._cycleNodes = [];
 
-    // Host safety
+    // Host safety & lifecycle
     this.listenToChange = listenToChange;
     this.enableReentryGuard = enableReentryGuard;
+    this.dropOnReentry = dropOnReentry;
     this.onCellComputed = typeof onCellComputed === 'function' ? onCellComputed : null;
+    this.formatResult = typeof formatResult === 'function' ? formatResult : null;
+    this.dispatchEvents = Boolean(dispatchEvents);
     this._isComputing = false;
+    this._pendingQueue = [];
+    this._listeners = [];
+    this._timers = new Set();
+    this._destroyed = false;
+
+    this._diagnostics = {
+      validGroups: [],
+      skippedGroups: [],
+      duplicateResultIds: [],
+      cycleNodes: [],
+      topoOrder: []
+    };
 
     this.initializeGroups();
   }
 
   initializeGroups() {
     this.groups.forEach(group => {
-      const inputElements = (group.inputIds || []).map(id => document.getElementById(id));
+      if (!group || !group.resultId) {
+        this._diagnostics.skippedGroups.push({ group, reason: 'missing-resultId' });
+        console.error('Invalid group configuration:', group);
+        return;
+      }
+
+      if (this.inputElements[group.resultId]) {
+        this._diagnostics.duplicateResultIds.push(group.resultId);
+        this._diagnostics.skippedGroups.push({ group, reason: 'duplicate-resultId' });
+        console.warn('Duplicate resultId ignored:', group.resultId, group);
+        return;
+      }
+
+      const inputIds = Array.isArray(group.inputIds) ? group.inputIds : [];
+      const missingInputIds = inputIds.filter(id => !document.getElementById(id));
+      const inputElements = inputIds.map(id => document.getElementById(id));
       const resultElement = document.getElementById(group.resultId);
 
-      // Additional inputs
+      // Additional inputs (optional)
       const additionalInputElements = {};
       if (group.additionalInputIds) {
         Object.keys(group.additionalInputIds).forEach(key => {
@@ -61,7 +97,13 @@ class CalculationsEngine {
         });
       }
 
-      if (!inputElements.length || !inputElements.every(Boolean) || !resultElement) {
+      if (!inputElements.length || missingInputIds.length > 0 || !resultElement) {
+        this._diagnostics.skippedGroups.push({
+          group,
+          reason: !resultElement ? 'missing-result-element' : 'missing-input-elements',
+          missingInputIds,
+          missingResultId: resultElement ? null : group.resultId
+        });
         console.error('Invalid group configuration:', group);
         return;
       }
@@ -72,15 +114,14 @@ class CalculationsEngine {
         additionalInputs: additionalInputElements,
         groupConfig: group
       };
+      this._diagnostics.validGroups.push(group.resultId);
 
-      // DAG-lite: build reverse dependency index (inputId -> resultId)
-      if (this.enableDagLite) {
-        const allInputIds = [
-          ...(group.inputIds || []),
-          ...(group.additionalInputIds ? Object.values(group.additionalInputIds) : [])
-        ];
-        allInputIds.forEach(inputId => this._addDependent(inputId, group.resultId));
-      }
+      // Build reverse dependency index (inputId -> Set(resultId)) for topo sort & DAG-lite
+      const allInputIds = [
+        ...inputIds,
+        ...(group.additionalInputIds ? Object.values(group.additionalInputIds) : [])
+      ];
+      allInputIds.forEach(inputId => this._addDependent(inputId, group.resultId));
 
       const debouncedUpdate = this.debounce(
         () => this.updateResult(group.calculation, group.resultId),
@@ -89,16 +130,79 @@ class CalculationsEngine {
 
       // listeners for primary inputs
       inputElements.forEach(input => {
-        input.addEventListener('input', debouncedUpdate);
-        if (this.listenToChange) input.addEventListener('change', debouncedUpdate);
+        this._attachListener(input, 'input', debouncedUpdate);
+        if (this.listenToChange) this._attachListener(input, 'change', debouncedUpdate);
       });
 
       // listeners for additional inputs
       Object.values(additionalInputElements).forEach(input => {
-        input.addEventListener('input', debouncedUpdate);
-        if (this.listenToChange) input.addEventListener('change', debouncedUpdate);
+        this._attachListener(input, 'input', debouncedUpdate);
+        if (this.listenToChange) this._attachListener(input, 'change', debouncedUpdate);
       });
     });
+
+    this._computeTopologicalOrder();
+  }
+
+  _computeTopologicalOrder() {
+    const resultIds = Object.keys(this.inputElements);
+    const resultSet = new Set(resultIds);
+    const inDegree = new Map();
+    const adj = new Map();
+
+    resultIds.forEach(id => {
+      inDegree.set(id, 0);
+      adj.set(id, new Set());
+    });
+
+    resultIds.forEach(sourceId => {
+      const deps = this.dependentsByInputId.get(sourceId);
+      if (!deps) return;
+      deps.forEach(targetId => {
+        if (!resultSet.has(targetId)) return;
+        const targets = adj.get(sourceId);
+        if (!targets.has(targetId)) {
+          targets.add(targetId);
+          inDegree.set(targetId, (inDegree.get(targetId) || 0) + 1);
+        }
+      });
+    });
+
+    const queue = [];
+    resultIds.forEach(id => {
+      if ((inDegree.get(id) || 0) === 0) queue.push(id);
+    });
+
+    const order = [];
+    let head = 0;
+    while (head < queue.length) {
+      const current = queue[head++];
+      order.push(current);
+      const targets = adj.get(current);
+      if (!targets) continue;
+      targets.forEach(targetId => {
+        const nextDeg = (inDegree.get(targetId) || 0) - 1;
+        inDegree.set(targetId, nextDeg);
+        if (nextDeg === 0) queue.push(targetId);
+      });
+    }
+
+    const cycleNodes = resultIds.filter(id => !order.includes(id));
+    this._topoOrder = order;
+    this._topoRank = new Map(order.map((id, idx) => [id, idx]));
+    this._cycleNodes = cycleNodes;
+    this._diagnostics.topoOrder = [...order];
+    this._diagnostics.cycleNodes = [...cycleNodes];
+
+    if (cycleNodes.length > 0) {
+      console.warn('CalculationsEngine: cycle detected among result fields', cycleNodes);
+    }
+  }
+
+  _attachListener(el, type, handler) {
+    if (!el || typeof el.addEventListener !== 'function') return;
+    el.addEventListener(type, handler);
+    this._listeners.push({ el, type, handler });
   }
 
   _addDependent(inputId, resultId) {
@@ -109,106 +213,269 @@ class CalculationsEngine {
     this.dependentsByInputId.get(inputId).add(resultId);
   }
 
+  _readElementValue(el) {
+    if (!el) return '';
+    if ('value' in el) return el.value;
+    return el.textContent ?? '';
+  }
+
+  _writeElementValue(el, nextValue) {
+    if (!el) return;
+    if ('value' in el) {
+      el.value = nextValue;
+    } else {
+      el.textContent = nextValue;
+    }
+  }
+
   debounce(func, delay) {
-    let timer;
+    let timer = null;
     return (...args) => {
-      clearTimeout(timer);
-      timer = setTimeout(() => func(...args), delay);
+      if (this._destroyed) return;
+      if (timer !== null) {
+        clearTimeout(timer);
+        this._timers.delete(timer);
+      }
+      timer = setTimeout(() => {
+        this._timers.delete(timer);
+        timer = null;
+        if (!this._destroyed) func(...args);
+      }, delay);
+      this._timers.add(timer);
     };
   }
 
+  _resolveMathFn(calculation) {
+    // Late-bind math from global if not provided or missing
+    if ((!this.math || !Object.keys(this.math).length) && typeof window !== 'undefined' && window.calcMath) {
+      this.math = window.calcMath;
+    }
+
+    let fn = this.math && this.math[calculation];
+    if (typeof fn !== 'function' && typeof window !== 'undefined' && window.calcMath) {
+      this.math = window.calcMath;
+      fn = this.math[calculation];
+    }
+    return fn;
+  }
+
+  _evaluateNode(calculation, resultId) {
+    const group = this.inputElements[resultId];
+    if (!group) return false;
+
+    const calcName = calculation || group.groupConfig?.calculation;
+    const fn = this._resolveMathFn(calcName);
+    if (typeof fn !== 'function') {
+      console.error('Unknown calculation:', calcName, { calculation: calcName, group });
+      return false;
+    }
+
+    // Gather raw values (math layer coerces)
+    const values = group.inputs.map(input => this._readElementValue(input));
+
+    const additionalData = {};
+    if (group.additionalInputs) {
+      Object.keys(group.additionalInputs).forEach(key => {
+        additionalData[key] = this._readElementValue(group.additionalInputs[key]);
+      });
+    }
+
+    const ctx = {
+      additionalData: Object.keys(additionalData).length ? additionalData : undefined,
+      meta: {
+        ...(group.groupConfig?.meta || {}),
+        strictNumericParsing: this.strictNumericParsing
+      }
+    };
+
+    const computed = fn(values, ctx);
+
+    const invalid =
+      computed === null ||
+      computed === undefined ||
+      (typeof computed === 'number' && !Number.isFinite(computed));
+
+    const rawFormatted = invalid ? '' : String(computed);
+    const nextValue = this.formatResult
+      ? String(this.formatResult({ resultId, value: rawFormatted, raw: computed, calculation: calcName }) ?? '')
+      : rawFormatted;
+
+    const prevValue = String(this._readElementValue(group.result) ?? '');
+
+    if (prevValue !== nextValue) {
+      this._writeElementValue(group.result, nextValue);
+
+      if (this.dispatchEvents && typeof group.result.dispatchEvent === 'function' && typeof Event === 'function') {
+        group.result.dispatchEvent(new Event('input', { bubbles: true }));
+        group.result.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+
+      if (this.onCellComputed) {
+        this.onCellComputed({
+          resultId,
+          value: nextValue,
+          raw: computed,
+          calculation: calcName
+        });
+      }
+      return true;
+    }
+
+    return false;
+  }
+
+  _enqueuePending(calculation, resultId) {
+    const existing = this._pendingQueue.find(item => item.resultId === resultId);
+    if (existing) {
+      existing.calculation = calculation || existing.calculation;
+      return;
+    }
+    this._pendingQueue.push({ calculation, resultId });
+  }
+
+  /**
+   * Evaluate a single result node and (when enableDagLite is true) propagate
+   * downstream in topological order so diamond nodes compute once with fresh inputs.
+   */
   updateResult(calculation, resultId, _cascade = null) {
+    if (this._destroyed) return;
     const isRootCall = !_cascade;
-    if (isRootCall && this.enableReentryGuard && this._isComputing) return;
 
     const group = this.inputElements[resultId];
     if (!group) return;
 
-    const cascade = _cascade || {
-      depth: 0,
-      path: new Set()
-    };
+    const calcName = calculation || group.groupConfig?.calculation;
 
-    // loop guards
-    if (cascade.depth > this.maxCascadeDepth) {
-      console.warn('DAG-lite: max cascade depth reached', { resultId, cascade });
+    if (isRootCall && this.enableReentryGuard && this._isComputing) {
+      if (!this.dropOnReentry) {
+        this._enqueuePending(calcName, resultId);
+      }
       return;
     }
-    // Detect cycles only within the current recursion path.
-    // A node may be legitimately revisited from a different sibling branch.
-    if (cascade.path.has(resultId)) return;
-    const currentPath = new Set(cascade.path);
-    currentPath.add(resultId);
 
-    if (isRootCall) this._isComputing = true;
-
-    try {
-      // Late-bind math from global if not provided or missing
-      if ((!this.math || !Object.keys(this.math).length) && typeof window !== 'undefined' && window.calcMath) {
-        this.math = window.calcMath;
-      }
-
-      let fn = this.math && this.math[calculation];
-      if (typeof fn !== 'function' && typeof window !== 'undefined' && window.calcMath) {
-        this.math = window.calcMath;
-        fn = this.math[calculation];
-      }
-      if (typeof fn !== 'function') {
-        console.error('Unknown calculation:', calculation, { calculation, group });
+    // Legacy recursive cascade path (kept if internal callers ever pass _cascade)
+    if (!isRootCall) {
+      if (_cascade.depth > this.maxCascadeDepth) {
+        console.warn('DAG-lite: max cascade depth reached', { resultId, cascade: _cascade });
         return;
       }
-
-      // Gather raw values (math layer coerces)
-      const values = group.inputs.map(input => input.value);
-
-      const additionalData = {};
-      if (group.additionalInputs) {
-        Object.keys(group.additionalInputs).forEach(key => {
-          additionalData[key] = group.additionalInputs[key].value;
-        });
+      if (_cascade.path.has(resultId)) return;
+      const currentPath = new Set(_cascade.path);
+      currentPath.add(resultId);
+      try {
+        const changed = this._evaluateNode(calcName, resultId);
+        if (changed && this.enableDagLite) {
+          this._propagateFromField(group.result, { depth: _cascade.depth, path: currentPath });
+        }
+      } catch (error) {
+        console.error('Error during calculation:', calcName, error);
       }
+      return;
+    }
 
-      const ctx = {
-        additionalData: Object.keys(additionalData).length ? additionalData : undefined,
-        meta: {
-          ...(group.groupConfig?.meta || {}),
-          strictNumericParsing: this.strictNumericParsing
-        }
-      };
+    this._isComputing = true;
+    try {
+      this._runRootAndCascade(calcName, resultId);
 
-      const computed = fn(values, ctx);
-
-      const invalid =
-        computed === null ||
-        computed === undefined ||
-        (typeof computed === 'number' && !Number.isFinite(computed));
-
-      const nextValue = invalid ? '' : String(computed);
-      const prevValue = String(group.result.value ?? '');
-
-      if (prevValue !== nextValue) {
-        group.result.value = nextValue;
-
-        if (this.onCellComputed) {
-          this.onCellComputed({
-            resultId,
-            value: nextValue,
-            calculation
-          });
-        }
-
-        // DAG-lite propagation
-        if (this.enableDagLite) {
-          this._propagateFromField(group.result, {
-            depth: cascade.depth,
-            path: currentPath
-          });
-        }
+      // Flush any updates queued during onCellComputed / dispatchEvents (bounded)
+      let flushCount = 0;
+      const maxFlushes = Math.max(50, this.maxCascadeDepth * 4);
+      while (this._pendingQueue.length > 0 && flushCount < maxFlushes && !this._destroyed) {
+        const next = this._pendingQueue.shift();
+        flushCount += 1;
+        this._runRootAndCascade(next.calculation, next.resultId);
       }
+      if (this._pendingQueue.length > 0) {
+        console.warn('CalculationsEngine: max re-entry queue flushes reached', this._pendingQueue.length);
+        this._pendingQueue.length = 0;
+      }
+    } finally {
+      this._isComputing = false;
+    }
+  }
+
+  _runRootAndCascade(calculation, resultId) {
+    let changed = false;
+    try {
+      changed = this._evaluateNode(calculation, resultId);
     } catch (error) {
       console.error('Error during calculation:', calculation, error);
-    } finally {
-      if (isRootCall) this._isComputing = false;
+      return;
+    }
+
+    if (!changed || !this.enableDagLite) return;
+
+    const rootGroup = this.inputElements[resultId];
+    if (!rootGroup?.result?.id) return;
+
+    // Topological dirty-set evaluation (glitch-free for DAGs; bounded for cycles)
+    const dirty = new Map(); // depResultId -> depth
+    const visitedInCycle = new Set([resultId]);
+    const evalCounts = new Map();
+    const enqueueDeps = (sourceId, nextDepth) => {
+      const deps = this.dependentsByInputId.get(sourceId);
+      if (!deps) return;
+      deps.forEach(depId => {
+        if (!this.inputElements[depId]) return;
+        if (nextDepth > this.maxCascadeDepth) {
+          console.warn('DAG-lite: max cascade depth reached', { resultId: depId, depth: nextDepth });
+          return;
+        }
+        const prevDepth = dirty.get(depId);
+        if (prevDepth === undefined || nextDepth < prevDepth) {
+          dirty.set(depId, nextDepth);
+        }
+      });
+    };
+
+    enqueueDeps(rootGroup.result.id, 1);
+
+    const maxRank = this._topoOrder.length + 1;
+    while (dirty.size > 0 && !this._destroyed) {
+      // Pick dirty node with smallest topological rank (acyclic nodes first)
+      let nextId = null;
+      let nextRank = Infinity;
+      let nextDepth = Infinity;
+
+      dirty.forEach((depth, id) => {
+        const rank = this._topoRank.has(id) ? this._topoRank.get(id) : maxRank;
+        if (rank < nextRank || (rank === nextRank && depth < nextDepth)) {
+          nextId = id;
+          nextRank = rank;
+          nextDepth = depth;
+        }
+      });
+
+      dirty.delete(nextId);
+
+      // Guard cycles: do not revisit a cycle node already processed in this cascade
+      if (nextRank === maxRank) {
+        if (visitedInCycle.has(nextId)) continue;
+        visitedInCycle.add(nextId);
+      }
+
+      const count = (evalCounts.get(nextId) || 0) + 1;
+      if (count > this.maxCascadeDepth + 1) {
+        console.warn('DAG-lite: max cascade depth reached', { resultId: nextId, count });
+        continue;
+      }
+      evalCounts.set(nextId, count);
+
+      const depGroup = this.inputElements[nextId];
+      const depCalc = depGroup?.groupConfig?.calculation;
+      if (!depCalc) continue;
+
+      let depChanged = false;
+      try {
+        depChanged = this._evaluateNode(depCalc, nextId);
+      } catch (error) {
+        console.error('Error during calculation:', depCalc, error);
+        continue;
+      }
+
+      if (depChanged && depGroup.result?.id) {
+        enqueueDeps(depGroup.result.id, nextDepth + 1);
+      }
     }
   }
 
@@ -232,10 +499,56 @@ class CalculationsEngine {
     });
   }
 
+  /**
+   * Convenience wrapper when callers only know resultId.
+   */
+  recalculate(resultId) {
+    const group = this.inputElements[resultId];
+    if (!group) return;
+    this.updateResult(group.groupConfig?.calculation, resultId);
+  }
+
+  /**
+   * Evaluate all valid groups in topological order so every acyclic node
+   * computes once with fresh upstream values even if groups were configured out of order.
+   */
   recalculateAll() {
-    this.groups.forEach(group => {
-      this.updateResult(group.calculation, group.resultId);
+    if (this._destroyed) return;
+    const orderedIds = [...this._topoOrder, ...this._cycleNodes];
+    orderedIds.forEach(resultId => {
+      const group = this.inputElements[resultId];
+      if (!group) return;
+      this.updateResult(group.groupConfig?.calculation, resultId);
     });
+  }
+
+  /**
+   * Returns diagnostic metadata about initialization and dependency graph health.
+   */
+  getDiagnostics() {
+    return {
+      validGroups: [...this._diagnostics.validGroups],
+      skippedGroups: [...this._diagnostics.skippedGroups],
+      duplicateResultIds: [...this._diagnostics.duplicateResultIds],
+      cycleNodes: [...this._diagnostics.cycleNodes],
+      topoOrder: [...this._diagnostics.topoOrder]
+    };
+  }
+
+  /**
+   * Remove all DOM listeners, cancel pending debounce timers, and clear queues.
+   */
+  destroy() {
+    this._destroyed = true;
+    this._timers.forEach(timer => clearTimeout(timer));
+    this._timers.clear();
+    this._listeners.forEach(({ el, type, handler }) => {
+      if (el && typeof el.removeEventListener === 'function') {
+        el.removeEventListener(type, handler);
+      }
+    });
+    this._listeners = [];
+    this._pendingQueue = [];
   }
 }
 
@@ -435,11 +748,18 @@ function createLoanFlightSimConfig(options = {}) {
 
 // Expose globals for browser usage (and Node tests)
 const __calcGlobal = typeof window !== 'undefined' ? window : globalThis;
+const __calcExports = {
+  CalculationsEngine,
+  createDTICalculatorConfig,
+  createFHACalculatorConfig,
+  createAssetQualifierConfig,
+  createGseScenarioConfig,
+  createLoanFlightSimConfig
+};
+
 if (__calcGlobal) {
-  __calcGlobal.CalculationsEngine = CalculationsEngine;
-  __calcGlobal.createDTICalculatorConfig = createDTICalculatorConfig;
-  __calcGlobal.createFHACalculatorConfig = createFHACalculatorConfig;
-  __calcGlobal.createAssetQualifierConfig = createAssetQualifierConfig;
-  __calcGlobal.createGseScenarioConfig = createGseScenarioConfig;
-  __calcGlobal.createLoanFlightSimConfig = createLoanFlightSimConfig;
+  Object.assign(__calcGlobal, __calcExports);
+}
+if (typeof module !== 'undefined' && module.exports) {
+  module.exports = __calcExports;
 }

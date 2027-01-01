@@ -28,7 +28,7 @@ export function getVaultDir() {
   return config.obsidianVaultDir || '';
 }
 
-function makeError(code, message, extra = {}) {
+export function makeError(code, message, extra = {}) {
   const err = new Error(message || code);
   err.code = code;
   Object.assign(err, extra);
@@ -50,7 +50,7 @@ export function classifyNoteKind(relPath) {
   return 'text';
 }
 
-function isAllowedExtension(filePath) {
+export function isAllowedExtension(filePath) {
   return ALLOWED_EXTENSIONS.has(path.extname(String(filePath || '')).toLowerCase());
 }
 
@@ -425,6 +425,11 @@ export async function getVaultStatus() {
   };
 }
 
+/** Every file path in a tree from getVaultTree. */
+export function flattenVaultTree(nodes) {
+  return nodes.flatMap((n) => (n.kind === 'folder' ? flattenVaultTree(n.children) : [n.path]));
+}
+
 export async function getVaultTree() {
   const { rootReal } = await resolveVaultRoot();
   const flatFiles = [];
@@ -436,87 +441,135 @@ export async function getVaultTree() {
   };
 }
 
-async function findBacklinks(rootReal, targetRel, allFiles) {
+/** First lines of a note's own text, without Markdown syntax, headings, tables, or quoted banners. */
+export function noteExcerpt(content, max = 140) {
+  const lines = parseFrontmatter(content).body.replace(/```[\s\S]*?(```|$)/g, '').split(/\r?\n/);
+  const text = lines
+    .filter((line) => line.trim() && !/^\s*(#{1,6}\s|>|\||---+\s*$|<!--|%%)/.test(line))
+    .slice(0, 4)
+    .join(' ')
+    .replace(/!?\[\[([^\]|]+)\|([^\]]+)\]\]/g, '$2')
+    .replace(/!?\[\[([^\]]+)\]\]/g, '$1')
+    .replace(/!?\[([^\]]*)\]\([^)]*\)/g, '$1')
+    .replace(/[*`>]+/g, '')
+    .replace(/(^|\s)-\s+/g, '$1')
+    .replace(/\s+/g, ' ')
+    .trim();
+  return text.length > max ? `${text.slice(0, max - 1).trimEnd()}…` : text;
+}
+
+/**
+ * Cards and links for the whole-vault canvas. `files` is [{ path, content }]; a null content
+ * (too large, or removed mid-scan) still gets a card. `links` holds [fromIndex, toIndex] pairs.
+ */
+export function buildVaultGraph(vaultName, files) {
+  // Same precedence as resolveWikilinkTarget, indexed so a large vault stays quick.
+  const byPath = new Map();
+  const byBase = new Map();
+  files.forEach((file, i) => {
+    const lower = file.path.toLowerCase();
+    const base = path.posix.basename(lower);
+    if (!byPath.has(lower)) byPath.set(lower, i);
+    if (!byBase.has(base)) byBase.set(base, i);
+  });
+  const resolveIndex = (target) => {
+    const lower = String(target || '').trim().replace(/\\/g, '/').replace(/^\/+/, '').toLowerCase();
+    if (!lower) return undefined;
+    const lowerMd = /\.(md|canvas|txt)$/.test(lower) ? lower : `${lower}.md`;
+    return byPath.get(lower) ?? byPath.get(lowerMd) ?? byBase.get(path.posix.basename(lowerMd));
+  };
+
+  const links = [];
+  const nodes = files.map(({ path: rel, content }, from) => {
+    const noteKind = classifyNoteKind(rel);
+    const isCanvas = noteKind === 'canvas';
+    const text = content ?? '';
+    const targets = isCanvas
+      ? parseCanvas(text)
+          .nodes.filter((n) => n?.type === 'file' && typeof n.file === 'string')
+          .map((n) => n.file)
+      : extractWikilinks(text).map((link) => link.target);
+    const seen = new Set([from]);
+    for (const target of targets) {
+      const to = resolveIndex(target);
+      if (to === undefined || seen.has(to)) continue;
+      seen.add(to);
+      links.push([from, to]);
+    }
+    return {
+      path: rel,
+      name: path.posix.basename(rel, path.extname(rel)),
+      noteKind,
+      tags: isCanvas ? [] : extractTags(text, parseFrontmatter(text).data),
+      excerpt: isCanvas ? '' : noteExcerpt(text),
+    };
+  });
+  return { vaultName, nodes, links };
+}
+
+export async function getVaultGraph() {
+  const { rootReal } = await resolveVaultRoot();
+  const allFiles = await listAllVaultFiles(rootReal);
+  const readOne = async (rel) => {
+    try {
+      const abs = path.resolve(rootReal, ...rel.split('/'));
+      const stat = await fs.stat(abs);
+      return { path: rel, content: stat.size > MAX_NOTE_BYTES ? null : await fs.readFile(abs, 'utf8') };
+    } catch {
+      return { path: rel, content: null };
+    }
+  };
+  const files = [];
+  for (let i = 0; i < allFiles.length; i += 50) {
+    files.push(...(await Promise.all(allFiles.slice(i, i + 50).map(readOne))));
+  }
+  return buildVaultGraph(path.basename(rootReal), files);
+}
+
+/** The backlink entry when `content` links to `targetRel`, otherwise null. */
+export function matchBacklink(fileRel, content, targetRel) {
   const targetBase = path.posix.basename(targetRel, path.extname(targetRel)).toLowerCase();
   const targetNoExt = targetRel.slice(0, targetRel.length - path.extname(targetRel).length).toLowerCase();
+  const matched = extractWikilinks(content).some((link) => {
+    const clean = link.target.toLowerCase().replace(/\\/g, '/').replace(/^\/+/, '');
+    const cleanNoExt = clean.replace(/\.(md|markdown|canvas|txt)$/i, '');
+    return (
+      clean === targetRel.toLowerCase() ||
+      cleanNoExt === targetNoExt ||
+      path.posix.basename(cleanNoExt) === targetBase
+    );
+  });
+  if (!matched) return null;
+  const line = content
+    .split(/\r?\n/)
+    .find((l) => l.includes('[[') && l.toLowerCase().includes(targetBase));
+  return {
+    path: fileRel,
+    name: path.posix.basename(fileRel, path.extname(fileRel)),
+    snippet: line ? line.trim().slice(0, 160) : '',
+  };
+}
+
+async function findBacklinks(rootReal, targetRel, allFiles) {
   const backlinks = [];
-
   for (const fileRel of allFiles) {
-    if (fileRel === targetRel) continue;
-    const ext = path.extname(fileRel).toLowerCase();
-    if (ext !== '.md' && ext !== '.markdown') continue;
-
+    if (fileRel === targetRel || classifyNoteKind(fileRel) !== 'markdown') continue;
     const abs = path.resolve(rootReal, ...fileRel.split('/'));
-    let stat;
     try {
-      stat = await fs.stat(abs);
+      const stat = await fs.stat(abs);
       if (stat.size > MAX_NOTE_BYTES) continue;
+      const hit = matchBacklink(fileRel, await fs.readFile(abs, 'utf8'), targetRel);
+      if (hit) backlinks.push(hit);
     } catch {
       continue;
-    }
-    let content;
-    try {
-      content = await fs.readFile(abs, 'utf8');
-    } catch {
-      continue;
-    }
-    const links = extractWikilinks(content);
-    const matched = links.some((link) => {
-      const clean = link.target.toLowerCase().replace(/\\/g, '/').replace(/^\/+/, '');
-      const cleanNoExt = clean.replace(/\.(md|markdown|canvas|txt)$/i, '');
-      return (
-        clean === targetRel.toLowerCase() ||
-        cleanNoExt === targetNoExt ||
-        path.posix.basename(cleanNoExt) === targetBase
-      );
-    });
-    if (matched) {
-      // Grab a short first matching line snippet
-      const lines = content.split(/\r?\n/);
-      let snippet = '';
-      for (const line of lines) {
-        if (line.includes('[[') && line.toLowerCase().includes(targetBase)) {
-          snippet = line.trim().slice(0, 160);
-          break;
-        }
-      }
-      backlinks.push({
-        path: fileRel,
-        name: path.posix.basename(fileRel, path.extname(fileRel)),
-        snippet,
-      });
     }
   }
-
   return backlinks.sort((a, b) => a.path.localeCompare(b.path));
 }
 
-export async function readNote(rawRelPath) {
-  const { rootReal } = await resolveVaultRoot();
-  const { rel, abs } = await resolveSafeTarget(rootReal, rawRelPath);
-  if (!isAllowedExtension(rel)) {
-    throw makeError('UNSUPPORTED_EXTENSION', 'Only .md, .markdown, .txt, and .canvas files can be opened');
-  }
-
-  let stat;
-  try {
-    stat = await fs.stat(abs);
-  } catch (err) {
-    if (err?.code === 'ENOENT') throw makeError('NOTE_NOT_FOUND', `Note not found: ${rel}`);
-    throw err;
-  }
-  if (!stat.isFile()) {
-    throw makeError('NOTE_NOT_FOUND', `Path is not a file: ${rel}`);
-  }
-  if (stat.size > MAX_NOTE_BYTES) {
-    throw makeError('FILE_TOO_LARGE', 'File exceeds the 2 MB editing limit');
-  }
-
-  const content = await fs.readFile(abs, 'utf8');
+/** The note shape the API returns, whichever store the text came from. */
+export function buildNotePayload({ rel, content, size, mtimeMs, allFiles, backlinks }) {
   const noteKind = classifyNoteKind(rel);
-  const version = computeVersion(content);
-  const allFiles = await listAllVaultFiles(rootReal);
-
   let frontmatter = { raw: '', data: {} };
   let tags = [];
   let outgoingLinks = [];
@@ -542,23 +595,61 @@ export async function readNote(rawRelPath) {
     }));
   }
 
-  const backlinks = await findBacklinks(rootReal, rel, allFiles);
-
   return {
     path: rel,
     name: path.posix.basename(rel),
     ext: path.extname(rel).toLowerCase(),
     noteKind,
     content,
-    version,
-    size: stat.size,
-    mtimeMs: Math.round(stat.mtimeMs),
+    version: computeVersion(content),
+    size,
+    mtimeMs,
     frontmatter,
     tags,
     outgoingLinks,
     backlinks,
     ...(canvas ? { canvas } : {}),
   };
+}
+
+export async function readNote(rawRelPath) {
+  const { rootReal } = await resolveVaultRoot();
+  const { rel, abs } = await resolveSafeTarget(rootReal, rawRelPath);
+  if (!isAllowedExtension(rel)) {
+    throw makeError('UNSUPPORTED_EXTENSION', 'Only .md, .markdown, .txt, and .canvas files can be opened');
+  }
+
+  let stat;
+  try {
+    stat = await fs.stat(abs);
+  } catch (err) {
+    if (err?.code === 'ENOENT') throw makeError('NOTE_NOT_FOUND', `Note not found: ${rel}`);
+    throw err;
+  }
+  if (!stat.isFile()) {
+    throw makeError('NOTE_NOT_FOUND', `Path is not a file: ${rel}`);
+  }
+  if (stat.size > MAX_NOTE_BYTES) {
+    throw makeError('FILE_TOO_LARGE', 'File exceeds the 2 MB editing limit');
+  }
+
+  const content = await fs.readFile(abs, 'utf8');
+  const allFiles = await listAllVaultFiles(rootReal);
+  return buildNotePayload({
+    rel,
+    content,
+    size: stat.size,
+    mtimeMs: Math.round(stat.mtimeMs),
+    allFiles,
+    backlinks: await findBacklinks(rootReal, rel, allFiles),
+  });
+}
+
+/** Starting text for a new note when the caller sends none. */
+export function defaultNoteContent(rel) {
+  return classifyNoteKind(rel) === 'canvas'
+    ? DEFAULT_CANVAS_CONTENT
+    : `# ${path.posix.basename(rel, path.extname(rel))}\n\n`;
 }
 
 export async function createNote({ path: rawRelPath, content }) {
@@ -579,13 +670,7 @@ export async function createNote({ path: rawRelPath, content }) {
     throw makeError('CONFLICT', `A file already exists at ${rel}`);
   }
 
-  const noteKind = classifyNoteKind(rel);
-  const body =
-    typeof content === 'string'
-      ? content
-      : noteKind === 'canvas'
-        ? DEFAULT_CANVAS_CONTENT
-        : `# ${path.posix.basename(rel, path.extname(rel))}\n\n`;
+  const body = typeof content === 'string' ? content : defaultNoteContent(rel);
 
   if (Buffer.byteLength(body, 'utf8') > MAX_NOTE_BYTES) {
     throw makeError('FILE_TOO_LARGE', 'File exceeds the 2 MB editing limit');
@@ -723,6 +808,26 @@ export async function deleteEntry(rawRelPath) {
   };
 }
 
+/** Search result for one file, or null when neither its path nor its text matches. */
+export function matchSearch(rel, content, needle) {
+  const nameMatch = rel.toLowerCase().includes(needle);
+  const matches = [];
+  const lines = String(content ?? '').split(/\r?\n/);
+  for (let i = 0; i < lines.length && matches.length < 3; i += 1) {
+    if (lines[i].toLowerCase().includes(needle)) {
+      matches.push({ line: i + 1, text: lines[i].trim().slice(0, 180) });
+    }
+  }
+  if (!nameMatch && !matches.length) return null;
+  return {
+    path: rel,
+    name: path.posix.basename(rel),
+    noteKind: classifyNoteKind(rel),
+    nameMatch,
+    matches,
+  };
+}
+
 export async function searchVault(rawQuery, { limit = 50 } = {}) {
   const query = String(rawQuery || '').trim();
   if (!query) return { query: '', results: [] };
@@ -735,35 +840,16 @@ export async function searchVault(rawQuery, { limit = 50 } = {}) {
 
   for (const rel of allFiles) {
     if (results.length >= maxResults) break;
-    const nameMatch = rel.toLowerCase().includes(needle);
     const abs = path.resolve(rootReal, ...rel.split('/'));
-    let matches = [];
-
+    let content = '';
     try {
       const stat = await fs.stat(abs);
-      if (stat.size <= MAX_NOTE_BYTES) {
-        const content = await fs.readFile(abs, 'utf8');
-        const lines = content.split(/\r?\n/);
-        for (let i = 0; i < lines.length; i += 1) {
-          if (lines[i].toLowerCase().includes(needle)) {
-            matches.push({ line: i + 1, text: lines[i].trim().slice(0, 180) });
-            if (matches.length >= 3) break;
-          }
-        }
-      }
+      if (stat.size <= MAX_NOTE_BYTES) content = await fs.readFile(abs, 'utf8');
     } catch {
       // Ignore transient read errors during search
     }
-
-    if (nameMatch || matches.length > 0) {
-      results.push({
-        path: rel,
-        name: path.posix.basename(rel),
-        noteKind: classifyNoteKind(rel),
-        nameMatch,
-        matches,
-      });
-    }
+    const hit = matchSearch(rel, content, needle);
+    if (hit) results.push(hit);
   }
 
   results.sort((a, b) => Number(b.nameMatch) - Number(a.nameMatch) || a.path.localeCompare(b.path));

@@ -716,6 +716,10 @@ body.vault-body {
   font-weight: 600;
 }
 
+.md-fm-val {
+  color: #f3e7cb;
+}
+
 /* JSON Canvas viewer */
 .cv-stage {
   position: relative;
@@ -1125,5 +1129,420 @@ body.vault-body {
     left: 0;
     z-index: 40;
     box-shadow: 8px 0 24px rgba(0, 0, 0, 0.2);
+  }
+}
+
+/* Visitors who can only read see no create, rename, or delete buttons */
+.vault-shell.is-readonly .vault-create,
+.vault-shell.is-readonly .vt-actions {
+  display: none;
+}
+
+/* Whole-vault canvas */
+.vb-root {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+}
+
+.vb-board {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  background: #1a1d21;
+}
+
+.vb-stage {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+.vb-stage:active {
+  cursor: grabbing;
+}
+
+.vb-world {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-origin: 0 0;
+}
+
+.vb-area,
+.vb-folder {
+  position: absolute;
+  box-sizing: border-box;
+  border-radius: 14px;
+}
+
+.vb-area {
+  background: #23282d;
+  border: 3px solid color-mix(in srgb, var(--card) 55%, #23282d);
+}
+
+.vb-folder {
+  background: #2c3238;
+}
+
+.vb-frame-label {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  border: 0;
+  background: transparent;
+  color: #f3e6c8;
+  text-align: left;
+  line-height: 1.15;
+  cursor: zoom-in;
+}
+
+.vb-area > .vb-frame-label {
+  padding: 8px 36px 0;
+  font-family: "Cinzel", "Palatino Linotype", Georgia, serif;
+  font-weight: 700;
+  font-size: var(--area-size);
+}
+
+/* Zoomed far out, area names sit on top of the blocks so they can be large enough to read */
+.vb-stage.is-blocks .vb-area > .vb-frame-label {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 3;
+  background: #23282d;
+  border-radius: 14px;
+}
+
+.vb-folder > .vb-frame-label {
+  padding: 5px 20px 0;
+  font-size: var(--folder-size);
+}
+
+.vb-frame-label small {
+  color: var(--v-muted);
+  font-size: 0.7em;
+}
+
+.vb-card {
+  position: absolute;
+  top: 0;
+  left: 0;
+  box-sizing: border-box;
+  padding: 9px 11px;
+  overflow: hidden;
+  border-radius: 6px;
+  background: #f3e6c8;
+  color: #2a2116;
+  cursor: pointer;
+}
+
+.vb-card:hover,
+.vb-card:focus-visible {
+  outline: 3px solid var(--card);
+  outline-offset: 1px;
+}
+
+.vb-card.is-dim {
+  opacity: 0.22;
+}
+
+.vb-card.is-selected {
+  outline: 5px solid #fff3d0;
+  z-index: 2;
+}
+
+.vb-card-title {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.vb-card-title span {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.vb-card-title small {
+  font-weight: 400;
+  color: #6b5836;
+}
+
+.vb-card p {
+  margin: 4px 0 0;
+  font-size: 11px;
+  line-height: 1.4;
+  color: #54452c;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* Too small to read when zoomed out: show the area colour, and give titles the whole card up close to it */
+.vb-stage.is-far .vb-card {
+  background: color-mix(in srgb, var(--card) 72%, #f3e6c8);
+}
+
+.vb-stage.is-far .vb-card p,
+.vb-stage.is-far .vb-card small {
+  display: none;
+}
+
+.vb-stage.is-far .vb-card-title {
+  font-size: 21px;
+}
+
+.vb-stage.is-far .vb-card-title span {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.vb-links {
+  position: absolute;
+  top: 0;
+  left: 0;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.vb-links path {
+  fill: none;
+  vector-effect: non-scaling-stroke;
+}
+
+.vb-blocks path {
+  fill: color-mix(in srgb, var(--card) 72%, #f3e6c8);
+}
+
+.vb-blocks path.is-dim {
+  opacity: 0.18;
+}
+
+.vb-blocks path.is-linked,
+.vb-blocks path.is-selected {
+  fill: #fff3d0;
+}
+
+.vb-links-all path {
+  stroke: rgba(243, 230, 200, 0.16);
+  stroke-width: 1;
+}
+
+.vb-links-selected path {
+  stroke: #f0d48a;
+  stroke-width: 1.6;
+  opacity: 0.75;
+}
+
+.vb-toolbar,
+.vb-zoom {
+  position: absolute;
+  left: 12px;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.8rem;
+  color: #f3e6c8;
+}
+
+.vb-toolbar {
+  top: 12px;
+  right: 12px;
+  flex-wrap: wrap;
+  pointer-events: none;
+}
+
+.vb-toolbar > * {
+  pointer-events: auto;
+}
+
+.vb-zoom {
+  bottom: 12px;
+}
+
+.vb-zoom span {
+  min-width: 42px;
+  text-align: center;
+  background: #1a1e22;
+  border-radius: 4px;
+  padding: 6px 2px;
+}
+
+.vb-toolbar button,
+.vb-zoom button {
+  min-height: 34px;
+  padding: 0 11px;
+  border: 1px solid #8d7340;
+  border-radius: 5px;
+  background: #2a2f35;
+  color: #f3e6c8;
+  cursor: pointer;
+}
+
+.vb-toolbar button:hover:not(:disabled),
+.vb-zoom button:hover {
+  background: #3a4148;
+}
+
+.vb-toolbar button.is-active {
+  background: #c4a15a;
+  color: #1c160c;
+}
+
+.vb-toolbar button:disabled {
+  opacity: 0.5;
+}
+
+.vb-search {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 34px;
+  padding: 0 10px;
+  margin: 0;
+  border: 1px solid #8d7340;
+  border-radius: 5px;
+  background: #1a1e22;
+}
+
+.vb-search:focus-within {
+  border-color: #f0d48a;
+}
+
+.vb-search input {
+  width: 190px;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: #f3e6c8;
+}
+
+.vb-search input::placeholder {
+  color: var(--v-muted);
+}
+
+.vb-search span {
+  white-space: nowrap;
+  color: var(--v-muted);
+}
+
+.vb-notice {
+  position: absolute;
+  top: 58px;
+  left: 12px;
+  z-index: 5;
+  max-width: 380px;
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: 5px;
+  background: var(--v-warn-bg);
+  color: var(--v-warn-ink);
+  font-size: 0.8rem;
+}
+
+.vb-loading {
+  position: absolute;
+  inset: 45% 0 auto;
+  text-align: center;
+  color: var(--v-muted);
+}
+
+.vb-reader {
+  width: min(420px, 42%);
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background: #f3e6c8;
+  border-left: 2px solid #8d7340;
+}
+
+.vb-reader header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  background: #2a2f35;
+  color: #f3e6c8;
+}
+
+.vb-reader header > div {
+  flex: 1;
+  min-width: 0;
+}
+
+.vb-reader header strong,
+.vb-reader header span {
+  display: block;
+  overflow-wrap: anywhere;
+}
+
+.vb-reader header span {
+  font-size: 0.76rem;
+  color: var(--v-muted);
+}
+
+.vb-reader-body {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+
+.vb-reader-body .md-preview {
+  padding: 8px 20px 72px;
+  font-size: 0.88rem;
+}
+
+.vb-reader-body .md-preview h1 {
+  font-size: 1.35rem;
+}
+
+.vb-reader-body .md-wikilink {
+  color: #6b4e22;
+  text-align: left;
+}
+
+.vb-reader-msg {
+  margin: 0;
+  padding: 16px 20px;
+  color: #54452c;
+}
+
+@media (max-width: 760px) {
+  .vault-topbar {
+    flex-wrap: wrap;
+  }
+  .vault-topbar-right {
+    flex-wrap: wrap;
+  }
+  .vault-topbar .vault-mode-group,
+  .vault-topbar .vault-btn-primary {
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+  .vb-root {
+    flex-direction: column;
+  }
+  .vb-reader {
+    width: 100%;
+    height: 48%;
+    border-left: 0;
+    border-top: 2px solid #8d7340;
+  }
+  .vb-search input {
+    width: 130px;
   }
 }

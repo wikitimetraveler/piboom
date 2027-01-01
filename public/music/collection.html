@@ -17,6 +17,7 @@
   <script src="/shared/user-selector.js"></script>
   <script src="/shared/user-login.js"></script>
   <script src="/shared/vinyl-storage-locations.js"></script>
+  <script src="/music/js/collection-discovery-modal.js"></script>
   <script src="https://apis.google.com/js/api.js"></script>
   <style>
     /* Floating Musical Notes */
@@ -1645,6 +1646,9 @@ function buildAlbumCardElement(album) {
               <i class="bi-pencil"></i>
             </button>
           ` : ''}
+          <button type="button" class="btn btn-sm btn-success" data-action="discover" title="Band, Members & Recording Studio Map">
+            <i class="bi-globe-americas"></i>
+          </button>
           <button type="button" class="btn btn-sm btn-secondary" data-action="poster" title="Create Poster">
             <i class="bi-image"></i>
           </button>
@@ -1674,6 +1678,10 @@ function buildAlbumCardElement(album) {
   albumCard.querySelector('[data-action="edit"]')?.addEventListener('click', (e) => {
     e.stopPropagation();
     editAlbum(album.id);
+  });
+  albumCard.querySelector('[data-action="discover"]')?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    if (window.openAlbumDiscovery) window.openAlbumDiscovery(album.id);
   });
   albumCard.querySelector('[data-action="poster"]')?.addEventListener('click', (e) => {
     e.stopPropagation();

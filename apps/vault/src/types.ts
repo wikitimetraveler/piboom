@@ -7,6 +7,8 @@ export interface VaultStatus {
   fileCount: number;
   markdownCount: number;
   canvasCount: number;
+  /** Notes can be changed here, but only after signing in. */
+  signInToEdit?: boolean;
   reason?: string;
 }
 
@@ -87,6 +89,21 @@ export interface VaultNote {
   outgoingLinks: OutgoingLink[];
   backlinks: Backlink[];
   canvas?: CanvasData;
+}
+
+export interface GraphNode {
+  path: string;
+  name: string;
+  noteKind: NoteKind;
+  tags: string[];
+  excerpt: string;
+}
+
+export interface VaultGraph {
+  vaultName: string;
+  nodes: GraphNode[];
+  /** [fromIndex, toIndex] pairs into nodes */
+  links: [number, number][];
 }
 
 export interface SearchMatch {

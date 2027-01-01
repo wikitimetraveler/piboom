@@ -1,4 +1,4 @@
-import type { SearchResult, TreeNode, VaultNote, VaultStatus } from './types';
+import type { SearchResult, TreeNode, VaultGraph, VaultNote, VaultStatus } from './types';
 
 export class VaultApiError extends Error {
   status: number;
@@ -60,6 +60,10 @@ export function fetchTree(): Promise<{
   nodes: TreeNode[];
 }> {
   return request('/api/obsidian/tree');
+}
+
+export function fetchGraph(): Promise<VaultGraph & { success: true }> {
+  return request('/api/obsidian/graph');
 }
 
 export function fetchNote(notePath: string): Promise<{ success: true; note: VaultNote }> {

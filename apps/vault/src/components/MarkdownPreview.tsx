@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import ReactMarkdown from 'react-markdown';
+import ReactMarkdown, { defaultUrlTransform } from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import type { Components } from 'react-markdown';
 
@@ -10,6 +10,11 @@ interface MarkdownPreviewProps {
 }
 
 const WIKILINK_PREFIX = 'obsidian-wikilink://';
+
+/** react-markdown blanks unknown protocols, which would turn every wikilink into a dead link. */
+function keepWikilinks(url: string): string {
+  return url.startsWith(WIKILINK_PREFIX) ? url : defaultUrlTransform(url);
+}
 
 function stripLeadingFrontmatter(raw: string): string {
   return raw.replace(/^---\r?\n[\s\S]*?\r?\n---(?:\r?\n|$)/, '');
@@ -90,7 +95,7 @@ export default function MarkdownPreview({
           ))}
         </div>
       )}
-      <ReactMarkdown remarkPlugins={[remarkGfm]} components={components}>
+      <ReactMarkdown remarkPlugins={[remarkGfm]} components={components} urlTransform={keepWikilinks}>
         {processed}
       </ReactMarkdown>
     </article>

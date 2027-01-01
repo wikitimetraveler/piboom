@@ -498,6 +498,29 @@ export async function createTables() {
       CREATE INDEX IF NOT EXISTS idx_records_user_storage ON records (user_id, storage_zone, storage_slot)
     `);
 
+    // Album enrichment & recording location columns
+    await pool.query(`
+      ALTER TABLE records
+      ADD COLUMN IF NOT EXISTS release_date VARCHAR(50),
+      ADD COLUMN IF NOT EXISTS recording_studio VARCHAR(255),
+      ADD COLUMN IF NOT EXISTS recording_city VARCHAR(255),
+      ADD COLUMN IF NOT EXISTS recording_country VARCHAR(100),
+      ADD COLUMN IF NOT EXISTS recording_latitude DOUBLE PRECISION,
+      ADD COLUMN IF NOT EXISTS recording_longitude DOUBLE PRECISION,
+      ADD COLUMN IF NOT EXISTS producers_json JSONB DEFAULT '[]'::jsonb,
+      ADD COLUMN IF NOT EXISTS tracklist_json JSONB DEFAULT '[]'::jsonb,
+      ADD COLUMN IF NOT EXISTS wikipedia_url TEXT,
+      ADD COLUMN IF NOT EXISTS enriched_summary TEXT,
+      ADD COLUMN IF NOT EXISTS enrichment_status VARCHAR(30),
+      ADD COLUMN IF NOT EXISTS enrichment_source VARCHAR(50),
+      ADD COLUMN IF NOT EXISTS enriched_at TIMESTAMPTZ,
+      ADD COLUMN IF NOT EXISTS enrichment_meta JSONB DEFAULT '{}'::jsonb
+    `);
+
+    await pool.query(`
+      CREATE INDEX IF NOT EXISTS idx_records_enrichment_status ON records (enrichment_status)
+    `);
+
     // Create trees table for tree collection
     await pool.query(`
       CREATE TABLE IF NOT EXISTS trees (
@@ -824,6 +847,44 @@ export async function createTables() {
         created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
         updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
       )
+    `);
+
+    // Enrichment columns for artists
+    await pool.query(`
+      ALTER TABLE artists
+      ADD COLUMN IF NOT EXISTS mbid VARCHAR(100),
+      ADD COLUMN IF NOT EXISTS birth_date VARCHAR(50),
+      ADD COLUMN IF NOT EXISTS birth_place VARCHAR(255),
+      ADD COLUMN IF NOT EXISTS latitude DOUBLE PRECISION,
+      ADD COLUMN IF NOT EXISTS longitude DOUBLE PRECISION,
+      ADD COLUMN IF NOT EXISTS wikipedia_url TEXT,
+      ADD COLUMN IF NOT EXISTS enriched_at TIMESTAMPTZ
+    `);
+
+    // Normalized band members per artist (instruments, birthplaces, coordinates)
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS artist_members (
+        id SERIAL PRIMARY KEY,
+        artist_id INTEGER REFERENCES artists(id) ON DELETE CASCADE,
+        name VARCHAR(255) NOT NULL,
+        mbid VARCHAR(100),
+        instrument TEXT,
+        birth_date VARCHAR(50),
+        birth_place VARCHAR(255),
+        latitude DOUBLE PRECISION,
+        longitude DOUBLE PRECISION,
+        begin_year VARCHAR(20),
+        end_year VARCHAR(20),
+        wikipedia_url TEXT,
+        source VARCHAR(50) DEFAULT 'musicbrainz',
+        created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
+        updated_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
+      )
+    `);
+
+    await pool.query(`
+      CREATE UNIQUE INDEX IF NOT EXISTS uq_artist_members_artist_name
+      ON artist_members (artist_id, lower(name))
     `);
 
     // Create venues table for expandable concert collections

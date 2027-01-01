@@ -2,6 +2,10 @@
  * Development work by David Lane
  */
 import { getPool } from '../services/database.service.js';
+import {
+  enrichRecordById,
+  getAlbumDiscoveryPayload
+} from '../services/album-enrichment.service.js';
 
 const STORAGE_ZONE_CODES = new Set(['A', 'B', 'C', 'D', 'E', 'F', 'G']);
 
@@ -573,3 +577,36 @@ export async function getCollectionStats(req, res) {
   }
 }
 
+
+export async function getAlbumDiscovery(req, res) {
+  try {
+    const id = parseInt(req.params.id, 10);
+    if (!Number.isFinite(id)) {
+      return res.status(400).json({ success: false, error: 'Invalid album ID' });
+    }
+    const payload = await getAlbumDiscoveryPayload(id);
+    if (!payload) {
+      return res.status(404).json({ success: false, error: 'Album not found' });
+    }
+    res.json({ success: true, ...payload });
+  } catch (error) {
+    console.error('❌ Error getting album discovery:', error);
+    res.status(500).json({ success: false, error: error.message });
+  }
+}
+
+export async function enrichAlbumRecord(req, res) {
+  try {
+    const id = parseInt(req.params.id, 10);
+    if (!Number.isFinite(id)) {
+      return res.status(400).json({ success: false, error: 'Invalid album ID' });
+    }
+    const force = req.query.force === '1' || req.body?.force === true;
+    const result = await enrichRecordById(id, { force });
+    const payload = await getAlbumDiscoveryPayload(id);
+    res.json({ success: true, enrichment: result, ...payload });
+  } catch (error) {
+    console.error('❌ Error enriching album:', error);
+    res.status(500).json({ success: false, error: error.message });
+  }
+}

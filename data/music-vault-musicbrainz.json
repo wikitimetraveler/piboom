@@ -1,0 +1,1990 @@
+{
+ "releases": {
+  "gratefuldead|americanbeauty": {
+   "found": true,
+   "id": "af777b83-e9d6-43a9-b607-2314e6929079",
+   "date": "1970",
+   "artistId": "6faa7ca7-0d99-4a5e-bfa6-1fd5037520c6",
+   "tracks": [
+    {
+     "disc": null,
+     "number": "A1",
+     "title": "Box of Rain",
+     "ms": 316000
+    },
+    {
+     "disc": null,
+     "number": "A2",
+     "title": "Friend of the Devil",
+     "ms": 200000
+    },
+    {
+     "disc": null,
+     "number": "A3",
+     "title": "Sugar Magnolia",
+     "ms": 195000
+    },
+    {
+     "disc": null,
+     "number": "A4",
+     "title": "Operator",
+     "ms": 141000
+    },
+    {
+     "disc": null,
+     "number": "A5",
+     "title": "Candyman",
+     "ms": 372000
+    },
+    {
+     "disc": null,
+     "number": "B1",
+     "title": "Ripple",
+     "ms": 249706
+    },
+    {
+     "disc": null,
+     "number": "B2",
+     "title": "Brokedown Palace",
+     "ms": 258000
+    },
+    {
+     "disc": null,
+     "number": "B3",
+     "title": "Till the Morning Comes",
+     "ms": 193000
+    },
+    {
+     "disc": null,
+     "number": "B4",
+     "title": "Attics of My Life",
+     "ms": 309000
+    },
+    {
+     "disc": null,
+     "number": "B5",
+     "title": "Truckin’",
+     "ms": 309000
+    }
+   ]
+  },
+  "rollingstones|exileonmainst": {
+   "found": true,
+   "id": "14bf5438-ac55-4ceb-9faa-7eefa73b875f",
+   "date": "1972",
+   "artistId": "b071f9fa-14b0-4217-8e97-eb41da73f598",
+   "tracks": [
+    {
+     "disc": 1,
+     "number": "A1",
+     "title": "Rocks Off",
+     "ms": 272000
+    },
+    {
+     "disc": 1,
+     "number": "A2",
+     "title": "Rip This Joint",
+     "ms": 143000
+    },
+    {
+     "disc": 1,
+     "number": "A3",
+     "title": "Shake Your Hips",
+     "ms": 179000
+    },
+    {
+     "disc": 1,
+     "number": "A4",
+     "title": "Casino Boogie",
+     "ms": 213000
+    },
+    {
+     "disc": 1,
+     "number": "A5",
+     "title": "Tumbling Dice",
+     "ms": 225000
+    },
+    {
+     "disc": 1,
+     "number": "B1",
+     "title": "Sweet Virginia",
+     "ms": 265000
+    },
+    {
+     "disc": 1,
+     "number": "B2",
+     "title": "Torn and Frayed",
+     "ms": 257000
+    },
+    {
+     "disc": 1,
+     "number": "B3",
+     "title": "Sweet Black Angel",
+     "ms": 174000
+    },
+    {
+     "disc": 1,
+     "number": "B4",
+     "title": "Loving Cup",
+     "ms": 263000
+    },
+    {
+     "disc": 2,
+     "number": "C1",
+     "title": "Happy",
+     "ms": 184000
+    },
+    {
+     "disc": 2,
+     "number": "C2",
+     "title": "Turd on the Run",
+     "ms": 157000
+    },
+    {
+     "disc": 2,
+     "number": "C3",
+     "title": "Ventilator Blues",
+     "ms": 204000
+    },
+    {
+     "disc": 2,
+     "number": "C4",
+     "title": "I Just Want to See His Face",
+     "ms": 172000
+    },
+    {
+     "disc": 2,
+     "number": "C5",
+     "title": "Let It Loose",
+     "ms": 317000
+    },
+    {
+     "disc": 2,
+     "number": "D1",
+     "title": "All Down the Line",
+     "ms": 229000
+    },
+    {
+     "disc": 2,
+     "number": "D2",
+     "title": "Stop Breaking Down",
+     "ms": 274000
+    },
+    {
+     "disc": 2,
+     "number": "D3",
+     "title": "Shine a Light",
+     "ms": 254000
+    },
+    {
+     "disc": 2,
+     "number": "D4",
+     "title": "Soul Survivor",
+     "ms": 229000
+    }
+   ]
+  },
+  "bobdylan|highway61revisited": {
+   "found": true,
+   "id": "263a8ba4-cbc2-4fbd-9aa3-1de457c717a1",
+   "date": "1965",
+   "artistId": "72c536dc-7137-4477-a521-567eeb840fa8",
+   "tracks": [
+    {
+     "disc": null,
+     "number": "A1",
+     "title": "Like a Rolling Stone",
+     "ms": 369733
+    },
+    {
+     "disc": null,
+     "number": "A2",
+     "title": "Tombstone Blues",
+     "ms": 358493
+    },
+    {
+     "disc": null,
+     "number": "A3",
+     "title": "It Takes a Lot to Laugh, It Takes a Train to Cry",
+     "ms": 249133
+    },
+    {
+     "disc": null,
+     "number": "A4",
+     "title": "From a Buick 6",
+     "ms": 199066
+    },
+    {
+     "disc": null,
+     "number": "A5",
+     "title": "Ballad of a Thin Man",
+     "ms": 358533
+    },
+    {
+     "disc": null,
+     "number": "B1",
+     "title": "Queen Jane Approximately",
+     "ms": 331400
+    },
+    {
+     "disc": null,
+     "number": "B2",
+     "title": "Highway 61 Revisited",
+     "ms": 210173
+    },
+    {
+     "disc": null,
+     "number": "B3",
+     "title": "Just Like Tom Thumb’s Blues",
+     "ms": 331760
+    },
+    {
+     "disc": null,
+     "number": "B4",
+     "title": "Desolation Row",
+     "ms": 680400
+    }
+   ]
+  },
+  "ledzeppelin|ledzeppeliniv": {
+   "found": true,
+   "id": "50c1e2db-6dcd-45c8-8f92-b21381a87445",
+   "date": "1971",
+   "artistId": "678d88b2-87b0-403b-b63d-5da7465aecc3",
+   "tracks": [
+    {
+     "disc": null,
+     "number": "1",
+     "title": "Black Dog",
+     "ms": 295000
+    },
+    {
+     "disc": null,
+     "number": "2",
+     "title": "Rock and Roll",
+     "ms": 220000
+    },
+    {
+     "disc": null,
+     "number": "3",
+     "title": "The Battle of Evermore",
+     "ms": 338000
+    },
+    {
+     "disc": null,
+     "number": "4",
+     "title": "Stairway to Heaven",
+     "ms": 475000
+    },
+    {
+     "disc": null,
+     "number": "5",
+     "title": "Misty Mountain Hop",
+     "ms": 279000
+    },
+    {
+     "disc": null,
+     "number": "6",
+     "title": "Four Sticks",
+     "ms": 289000
+    },
+    {
+     "disc": null,
+     "number": "7",
+     "title": "Going to California",
+     "ms": 216000
+    },
+    {
+     "disc": null,
+     "number": "8",
+     "title": "When the Levee Breaks",
+     "ms": 428000
+    }
+   ]
+  },
+  "aperfectcircle|merdenoms": {
+   "found": true,
+   "id": "a8468edd-9670-4c2d-8e2d-812ac90e6d8e",
+   "date": "2000",
+   "artistId": "078a9376-3c04-4280-b7d7-b20e158f345d",
+   "tracks": [
+    {
+     "disc": 1,
+     "number": "A1",
+     "title": "The Hollow",
+     "ms": 178000
+    },
+    {
+     "disc": 1,
+     "number": "A2",
+     "title": "Magdalena",
+     "ms": 244000
+    },
+    {
+     "disc": 1,
+     "number": "A3",
+     "title": "Rose",
+     "ms": 205000
+    },
+    {
+     "disc": 1,
+     "number": "B1",
+     "title": "Judith",
+     "ms": 245000
+    },
+    {
+     "disc": 1,
+     "number": "B2",
+     "title": "Orestes",
+     "ms": 287000
+    },
+    {
+     "disc": 1,
+     "number": "B3",
+     "title": "3 Libras",
+     "ms": 217000
+    },
+    {
+     "disc": 2,
+     "number": "C1",
+     "title": "Sleeping Beauty (extended intro)",
+     "ms": 302000
+    },
+    {
+     "disc": 2,
+     "number": "C2",
+     "title": "Thomas",
+     "ms": 208000
+    },
+    {
+     "disc": 2,
+     "number": "C3",
+     "title": "Renholdër",
+     "ms": 143000
+    },
+    {
+     "disc": 2,
+     "number": "D1",
+     "title": "Thinking of You",
+     "ms": 272000
+    },
+    {
+     "disc": 2,
+     "number": "D2",
+     "title": "Breña",
+     "ms": 244000
+    },
+    {
+     "disc": 2,
+     "number": "D3",
+     "title": "Over (alt.)",
+     "ms": 163000
+    }
+   ]
+  },
+  "ledzeppelin|physicalgraffiti": {
+   "found": true,
+   "id": "3eb5ec18-4f0f-4daf-b9cd-ae21bb867e05",
+   "date": "1975",
+   "artistId": "678d88b2-87b0-403b-b63d-5da7465aecc3",
+   "tracks": [
+    {
+     "disc": 1,
+     "number": "A1",
+     "title": "Custard Pie",
+     "ms": 260000
+    },
+    {
+     "disc": 1,
+     "number": "A2",
+     "title": "The Rover",
+     "ms": 344000
+    },
+    {
+     "disc": 1,
+     "number": "A3",
+     "title": "In My Time of Dying",
+     "ms": 668000
+    },
+    {
+     "disc": 1,
+     "number": "B1",
+     "title": "Houses of the Holy",
+     "ms": 241000
+    },
+    {
+     "disc": 1,
+     "number": "B2",
+     "title": "Trampled Under Foot",
+     "ms": 338000
+    },
+    {
+     "disc": 1,
+     "number": "B3",
+     "title": "Kashmir",
+     "ms": 581000
+    },
+    {
+     "disc": 2,
+     "number": "C1",
+     "title": "In the Light",
+     "ms": 526000
+    },
+    {
+     "disc": 2,
+     "number": "C2",
+     "title": "Bron‐Yr‐Aur",
+     "ms": 127000
+    },
+    {
+     "disc": 2,
+     "number": "C3",
+     "title": "Down by the Seaside",
+     "ms": 315000
+    },
+    {
+     "disc": 2,
+     "number": "C4",
+     "title": "Ten Years Gone",
+     "ms": 415000
+    },
+    {
+     "disc": 2,
+     "number": "D1",
+     "title": "Night Flight",
+     "ms": 217000
+    },
+    {
+     "disc": 2,
+     "number": "D2",
+     "title": "The Wanton Song",
+     "ms": 250000
+    },
+    {
+     "disc": 2,
+     "number": "D3",
+     "title": "Boogie With Stu",
+     "ms": 225000
+    },
+    {
+     "disc": 2,
+     "number": "D4",
+     "title": "Black Country Woman",
+     "ms": 270000
+    },
+    {
+     "disc": 2,
+     "number": "D5",
+     "title": "Sick Again",
+     "ms": 280000
+    }
+   ]
+  },
+  "beatles|rubbersoul": {
+   "found": true,
+   "id": "cc1ff06c-2fed-47e9-97f7-6d8cbba90833",
+   "date": "1965",
+   "artistId": "b10bbbfc-cf9e-42e0-be17-e2c3e1d2600d",
+   "tracks": [
+    {
+     "disc": null,
+     "number": "A1",
+     "title": "I’ve Just Seen a Face",
+     "ms": 129000
+    },
+    {
+     "disc": null,
+     "number": "A2",
+     "title": "Norwegian Wood (This Bird Has Flown)",
+     "ms": 128000
+    },
+    {
+     "disc": null,
+     "number": "A3",
+     "title": "You Won’t See Me",
+     "ms": 208000
+    },
+    {
+     "disc": null,
+     "number": "A4",
+     "title": "Think for Yourself",
+     "ms": 142000
+    },
+    {
+     "disc": null,
+     "number": "A5",
+     "title": "The Word",
+     "ms": 168000
+    },
+    {
+     "disc": null,
+     "number": "A6",
+     "title": "Michelle",
+     "ms": 167000
+    },
+    {
+     "disc": null,
+     "number": "B1",
+     "title": "It’s Only Love",
+     "ms": 119000
+    },
+    {
+     "disc": null,
+     "number": "B2",
+     "title": "Girl",
+     "ms": 154000
+    },
+    {
+     "disc": null,
+     "number": "B3",
+     "title": "I’m Looking Through You",
+     "ms": 153000
+    },
+    {
+     "disc": null,
+     "number": "B4",
+     "title": "In My Life",
+     "ms": 150000
+    },
+    {
+     "disc": null,
+     "number": "B5",
+     "title": "Wait",
+     "ms": 138000
+    },
+    {
+     "disc": null,
+     "number": "B6",
+     "title": "Run for Your Life",
+     "ms": 143000
+    }
+   ]
+  },
+  "band|band": {
+   "found": true,
+   "id": "be2953ef-4a05-4b89-ae87-78bafc2ae1b4",
+   "date": "1969-09-22",
+   "artistId": "8c90ad8c-9150-4c51-a1eb-342232e99d06",
+   "tracks": [
+    {
+     "disc": null,
+     "number": "A1",
+     "title": "Across the Great Divide",
+     "ms": 174426
+    },
+    {
+     "disc": null,
+     "number": "A2",
+     "title": "Rag Mama Rag",
+     "ms": 183173
+    },
+    {
+     "disc": null,
+     "number": "A3",
+     "title": "The Night They Drove Old Dixie Down",
+     "ms": 212560
+    },
+    {
+     "disc": null,
+     "number": "A4",
+     "title": "When You Awake",
+     "ms": 193706
+    },
+    {
+     "disc": null,
+     "number": "A5",
+     "title": "Up on Cripple Creek",
+     "ms": 272800
+    },
+    {
+     "disc": null,
+     "number": "A6",
+     "title": "Whispering Pines",
+     "ms": 238933
+    },
+    {
+     "disc": null,
+     "number": "B1",
+     "title": "Jemima Surrender",
+     "ms": 211360
+    },
+    {
+     "disc": null,
+     "number": "B2",
+     "title": "Rockin’ Chair",
+     "ms": 223800
+    },
+    {
+     "disc": null,
+     "number": "B3",
+     "title": "Look Out Cleveland",
+     "ms": 190373
+    },
+    {
+     "disc": null,
+     "number": "B4",
+     "title": "Jawbone",
+     "ms": 261200
+    },
+    {
+     "disc": null,
+     "number": "B5",
+     "title": "The Unfaithful Servant",
+     "ms": 257560
+    },
+    {
+     "disc": null,
+     "number": "B6",
+     "title": "King Harvest (Has Surely Come)",
+     "ms": 216466
+    }
+   ]
+  },
+  "pinkfloyd|darksideofthemoon": {
+   "found": true,
+   "id": "8ede3645-4d20-4ca6-a4e3-4e9179115968",
+   "date": "1973",
+   "artistId": "83d91898-7763-47d7-b03b-b92132375c47",
+   "tracks": [
+    {
+     "disc": null,
+     "number": "A1",
+     "title": "Speak to Me",
+     "ms": 70000
+    },
+    {
+     "disc": null,
+     "number": "A2",
+     "title": "Breathe",
+     "ms": 167000
+    },
+    {
+     "disc": null,
+     "number": "A3",
+     "title": "On the Run",
+     "ms": 211000
+    },
+    {
+     "disc": null,
+     "number": "A4",
+     "title": "Time",
+     "ms": 425000
+    },
+    {
+     "disc": null,
+     "number": "A5",
+     "title": "The Great Gig in the Sky",
+     "ms": 287000
+    },
+    {
+     "disc": null,
+     "number": "B1",
+     "title": "Money",
+     "ms": 383000
+    },
+    {
+     "disc": null,
+     "number": "B2",
+     "title": "Us and Them",
+     "ms": 468000
+    },
+    {
+     "disc": null,
+     "number": "B3",
+     "title": "Any Colour You Like",
+     "ms": 205000
+    },
+    {
+     "disc": null,
+     "number": "B4",
+     "title": "Brain Damage",
+     "ms": 230000
+    },
+    {
+     "disc": null,
+     "number": "B5",
+     "title": "Eclipse",
+     "ms": 126000
+    }
+   ]
+  },
+  "bobdylan|freewheelinbobdylan": {
+   "found": true,
+   "id": "a6558335-a869-4afe-a95d-dcbf34d98418",
+   "date": "1963",
+   "artistId": "72c536dc-7137-4477-a521-567eeb840fa8",
+   "tracks": [
+    {
+     "disc": null,
+     "number": "A1",
+     "title": "Blowin’ in the Wind",
+     "ms": 167000
+    },
+    {
+     "disc": null,
+     "number": "A2",
+     "title": "Rocks and Gravel",
+     "ms": 143000
+    },
+    {
+     "disc": null,
+     "number": "A3",
+     "title": "Hard Rain’s A‐Gonna Fall",
+     "ms": 408000
+    },
+    {
+     "disc": null,
+     "number": "A4",
+     "title": "Down the Highway",
+     "ms": 205000
+    },
+    {
+     "disc": null,
+     "number": "A5",
+     "title": "Bob Dylan’s Blues",
+     "ms": 142000
+    },
+    {
+     "disc": null,
+     "number": "A6",
+     "title": "Let Me Die in My Footsteps",
+     "ms": 246000
+    },
+    {
+     "disc": null,
+     "number": "A7",
+     "title": "Don’t Think Twice, It’s All Right",
+     "ms": 218000
+    },
+    {
+     "disc": null,
+     "number": "B1",
+     "title": "Gamblin’ Willie",
+     "ms": 252000
+    },
+    {
+     "disc": null,
+     "number": "B2",
+     "title": "Oxford Town",
+     "ms": 107000
+    },
+    {
+     "disc": null,
+     "number": "B3",
+     "title": "Corrina, Corrina",
+     "ms": 162000
+    },
+    {
+     "disc": null,
+     "number": "B4",
+     "title": "Talkin’ John Birch Society Blues",
+     "ms": 225000
+    },
+    {
+     "disc": null,
+     "number": "B5",
+     "title": "Honey, Just Allow Me One More Chance",
+     "ms": 118000
+    },
+    {
+     "disc": null,
+     "number": "B6",
+     "title": "I Shall Be Free",
+     "ms": 287000
+    }
+   ]
+  },
+  "pinkfloyd|wall": {
+   "found": true,
+   "id": "639f0d06-53bd-32a5-8f65-1db785743ab0",
+   "date": "1979",
+   "artistId": "83d91898-7763-47d7-b03b-b92132375c47",
+   "tracks": [
+    {
+     "disc": 1,
+     "number": "A1",
+     "title": "In the Flesh?",
+     "ms": 199560
+    },
+    {
+     "disc": 1,
+     "number": "A2",
+     "title": "The Thin Ice",
+     "ms": 149906
+    },
+    {
+     "disc": 1,
+     "number": "A3",
+     "title": "Another Brick in the Wall, Part 1",
+     "ms": 190800
+    },
+    {
+     "disc": 1,
+     "number": "A4",
+     "title": "The Happiest Days of Our Lives",
+     "ms": 111093
+    },
+    {
+     "disc": 1,
+     "number": "A5",
+     "title": "Another Brick in the Wall, Part 2",
+     "ms": 240733
+    },
+    {
+     "disc": 1,
+     "number": "A6",
+     "title": "Mother",
+     "ms": 333706
+    },
+    {
+     "disc": 1,
+     "number": "B1",
+     "title": "Goodbye Blue Sky",
+     "ms": 169933
+    },
+    {
+     "disc": 1,
+     "number": "B2",
+     "title": "Empty Spaces",
+     "ms": 127160
+    },
+    {
+     "disc": 1,
+     "number": "B3",
+     "title": "Young Lust",
+     "ms": 213066
+    },
+    {
+     "disc": 1,
+     "number": "B4",
+     "title": "One of My Turns",
+     "ms": 214706
+    },
+    {
+     "disc": 1,
+     "number": "B5",
+     "title": "Don’t Leave Me Now",
+     "ms": 256760
+    },
+    {
+     "disc": 1,
+     "number": "B6",
+     "title": "Another Brick in the Wall, Part 3",
+     "ms": 77533
+    },
+    {
+     "disc": 1,
+     "number": "B7",
+     "title": "Goodbye Cruel World",
+     "ms": 74640
+    },
+    {
+     "disc": 2,
+     "number": "C1",
+     "title": "Hey You",
+     "ms": 284000
+    },
+    {
+     "disc": 2,
+     "number": "C2",
+     "title": "Is There Anybody Out There?",
+     "ms": 163000
+    },
+    {
+     "disc": 2,
+     "number": "C3",
+     "title": "Nobody Home",
+     "ms": 207000
+    },
+    {
+     "disc": 2,
+     "number": "C4",
+     "title": "Vera",
+     "ms": 96000
+    },
+    {
+     "disc": 2,
+     "number": "C5",
+     "title": "Bring the Boys Back Home",
+     "ms": 89000
+    },
+    {
+     "disc": 2,
+     "number": "C6",
+     "title": "Comfortably Numb",
+     "ms": 386000
+    },
+    {
+     "disc": 2,
+     "number": "D1",
+     "title": "The Show Must Go On",
+     "ms": 98000
+    },
+    {
+     "disc": 2,
+     "number": "D2",
+     "title": "In the Flesh",
+     "ms": 260000
+    },
+    {
+     "disc": 2,
+     "number": "D3",
+     "title": "Run Like Hell",
+     "ms": 267000
+    },
+    {
+     "disc": 2,
+     "number": "D4",
+     "title": "Waiting for the Worms",
+     "ms": 240000
+    },
+    {
+     "disc": 2,
+     "number": "D5",
+     "title": "Stop",
+     "ms": 32000
+    },
+    {
+     "disc": 2,
+     "number": "D6",
+     "title": "The Trial",
+     "ms": 322000
+    },
+    {
+     "disc": 2,
+     "number": "D7",
+     "title": "Outside the Wall",
+     "ms": 104000
+    }
+   ]
+  },
+  "aperfectcircle|thirteenthstep": {
+   "found": true,
+   "id": "8cb65899-b1d1-4d17-9c6b-33af14d42ce3",
+   "date": "2003",
+   "artistId": "078a9376-3c04-4280-b7d7-b20e158f345d",
+   "tracks": [
+    {
+     "disc": 1,
+     "number": "A1",
+     "title": "The Package",
+     "ms": 463000
+    },
+    {
+     "disc": 1,
+     "number": "A2",
+     "title": "Weak and Powerless",
+     "ms": 197000
+    },
+    {
+     "disc": 1,
+     "number": "A3",
+     "title": "The Noose",
+     "ms": 295000
+    },
+    {
+     "disc": 1,
+     "number": "B1",
+     "title": "Blue",
+     "ms": 256000
+    },
+    {
+     "disc": 1,
+     "number": "B2",
+     "title": "Vanishing",
+     "ms": 294000
+    },
+    {
+     "disc": 1,
+     "number": "B3",
+     "title": "A Stranger",
+     "ms": 194000
+    },
+    {
+     "disc": 2,
+     "number": "C1",
+     "title": "The Outsider",
+     "ms": 248000
+    },
+    {
+     "disc": 2,
+     "number": "C2",
+     "title": "Crimes",
+     "ms": 157000
+    },
+    {
+     "disc": 2,
+     "number": "C3",
+     "title": "The Nurse Who Loved Me",
+     "ms": 247000
+    },
+    {
+     "disc": 2,
+     "number": "D1",
+     "title": "Pet",
+     "ms": 276000
+    },
+    {
+     "disc": 2,
+     "number": "D2",
+     "title": "Lullaby",
+     "ms": 124000
+    },
+    {
+     "disc": 2,
+     "number": "D3",
+     "title": "Gravity",
+     "ms": 306000
+    }
+   ]
+  },
+  "pinkfloyd|wishyouwerehere": {
+   "found": true,
+   "id": "39e5c817-5d8c-44e4-a9b8-7b77afa959d6",
+   "date": "1975",
+   "artistId": "83d91898-7763-47d7-b03b-b92132375c47",
+   "tracks": [
+    {
+     "disc": null,
+     "number": "A1",
+     "title": "Shine On You Crazy Diamond, Parts 1–5",
+     "ms": 810800
+    },
+    {
+     "disc": null,
+     "number": "A2",
+     "title": "Welcome to the Machine",
+     "ms": 446693
+    },
+    {
+     "disc": null,
+     "number": "B1",
+     "title": "Have a Cigar",
+     "ms": 308000
+    },
+    {
+     "disc": null,
+     "number": "B2",
+     "title": "Wish You Were Here",
+     "ms": 340333
+    },
+    {
+     "disc": null,
+     "number": "B3",
+     "title": "Shine On You Crazy Diamond, Parts 6–9",
+     "ms": 742866
+    }
+   ]
+  },
+  "gratefuldead|workingmansdead": {
+   "found": true,
+   "id": "4dc0a4d5-f561-4e43-b925-e337c2cc9ba0",
+   "date": "1970",
+   "artistId": "6faa7ca7-0d99-4a5e-bfa6-1fd5037520c6",
+   "tracks": [
+    {
+     "disc": null,
+     "number": "A1",
+     "title": "Uncle John's Band",
+     "ms": 282000
+    },
+    {
+     "disc": null,
+     "number": "A2",
+     "title": "High Time",
+     "ms": 313000
+    },
+    {
+     "disc": null,
+     "number": "A3",
+     "title": "Dire Wolf",
+     "ms": 193000
+    },
+    {
+     "disc": null,
+     "number": "A4",
+     "title": "New Speedway Boogie",
+     "ms": 245000
+    },
+    {
+     "disc": null,
+     "number": "B1",
+     "title": "Cumberland Blues",
+     "ms": 195000
+    },
+    {
+     "disc": null,
+     "number": "B2",
+     "title": "Black Peter",
+     "ms": 342000
+    },
+    {
+     "disc": null,
+     "number": "B3",
+     "title": "Easy Wind",
+     "ms": 299000
+    },
+    {
+     "disc": null,
+     "number": "B4",
+     "title": "Casey Jones",
+     "ms": 264000
+    }
+   ]
+  },
+  "beatles|revolver": {
+   "found": true,
+   "id": "2deaebbf-25b7-4e72-813c-986ab84c5452",
+   "date": "1966",
+   "artistId": "b10bbbfc-cf9e-42e0-be17-e2c3e1d2600d",
+   "tracks": [
+    {
+     "disc": null,
+     "number": "A1",
+     "title": "Taxman",
+     "ms": 156000
+    },
+    {
+     "disc": null,
+     "number": "A2",
+     "title": "Eleanor Rigby",
+     "ms": 131000
+    },
+    {
+     "disc": null,
+     "number": "A3",
+     "title": "Love You To",
+     "ms": 180000
+    },
+    {
+     "disc": null,
+     "number": "A4",
+     "title": "Here, There and Everywhere",
+     "ms": 149000
+    },
+    {
+     "disc": null,
+     "number": "A5",
+     "title": "Yellow Submarine",
+     "ms": 160000
+    },
+    {
+     "disc": null,
+     "number": "A6",
+     "title": "She Said She Said",
+     "ms": 159000
+    },
+    {
+     "disc": null,
+     "number": "B1",
+     "title": "Good Day Sunshine",
+     "ms": 128000
+    },
+    {
+     "disc": null,
+     "number": "B2",
+     "title": "For No One",
+     "ms": 123000
+    },
+    {
+     "disc": null,
+     "number": "B3",
+     "title": "I Want to Tell You",
+     "ms": 150000
+    },
+    {
+     "disc": null,
+     "number": "B4",
+     "title": "Got to Get You Into My Life",
+     "ms": 151000
+    },
+    {
+     "disc": null,
+     "number": "B5",
+     "title": "Tomorrow Never Knows",
+     "ms": 180000
+    }
+   ]
+  },
+  "jananddean|takethatonelastride": {
+   "found": false
+  },
+  "beatles|abbeyroad": {
+   "found": true,
+   "id": "03437e02-835f-3a0a-a37c-48a36c2e852a",
+   "date": "1969",
+   "artistId": "b10bbbfc-cf9e-42e0-be17-e2c3e1d2600d",
+   "tracks": [
+    {
+     "disc": null,
+     "number": "A1",
+     "title": "Come Together",
+     "ms": 261000
+    },
+    {
+     "disc": null,
+     "number": "A2",
+     "title": "Something",
+     "ms": 183000
+    },
+    {
+     "disc": null,
+     "number": "A3",
+     "title": "Maxwell’s Silver Hammer",
+     "ms": 207000
+    },
+    {
+     "disc": null,
+     "number": "A4",
+     "title": "Oh! Darling",
+     "ms": 207000
+    },
+    {
+     "disc": null,
+     "number": "A5",
+     "title": "Octopus’s Garden",
+     "ms": 171000
+    },
+    {
+     "disc": null,
+     "number": "A6",
+     "title": "I Want You (She’s So Heavy)",
+     "ms": 467000
+    },
+    {
+     "disc": null,
+     "number": "B1",
+     "title": "Here Comes the Sun",
+     "ms": 186000
+    },
+    {
+     "disc": null,
+     "number": "B2",
+     "title": "Because",
+     "ms": 166000
+    },
+    {
+     "disc": null,
+     "number": "B3",
+     "title": "You Never Give Me Your Money",
+     "ms": 242000
+    },
+    {
+     "disc": null,
+     "number": "B4",
+     "title": "Sun King",
+     "ms": 146000
+    },
+    {
+     "disc": null,
+     "number": "B5",
+     "title": "Mean Mr. Mustard",
+     "ms": 66000
+    },
+    {
+     "disc": null,
+     "number": "B6",
+     "title": "Polythene Pam",
+     "ms": 73000
+    },
+    {
+     "disc": null,
+     "number": "B7",
+     "title": "She Came In Through the Bathroom Window",
+     "ms": 118000
+    },
+    {
+     "disc": null,
+     "number": "B8",
+     "title": "Golden Slumbers",
+     "ms": 92000
+    },
+    {
+     "disc": null,
+     "number": "B9",
+     "title": "Carry That Weight",
+     "ms": 97000
+    },
+    {
+     "disc": null,
+     "number": "B10",
+     "title": "The End",
+     "ms": 140000
+    },
+    {
+     "disc": null,
+     "number": "B11",
+     "title": "Her Majesty",
+     "ms": 23000
+    }
+   ]
+  },
+  "ratt|invasionofyourprivacy": {
+   "found": true,
+   "id": "5ee61bba-c3db-49c0-abcc-5cb20337d407",
+   "date": "1985",
+   "artistId": "e0827234-3be3-4973-be59-1aa9575b9c76",
+   "tracks": [
+    {
+     "disc": null,
+     "number": "A1",
+     "title": "You're in Love",
+     "ms": 192000
+    },
+    {
+     "disc": null,
+     "number": "A2",
+     "title": "Never Use Love",
+     "ms": 234000
+    },
+    {
+     "disc": null,
+     "number": "A3",
+     "title": "Lay It Down",
+     "ms": 203000
+    },
+    {
+     "disc": null,
+     "number": "A4",
+     "title": "Give It All",
+     "ms": 199000
+    },
+    {
+     "disc": null,
+     "number": "A5",
+     "title": "Closer to My Heart",
+     "ms": 270000
+    },
+    {
+     "disc": null,
+     "number": "B1",
+     "title": "Between the Eyes",
+     "ms": 234000
+    },
+    {
+     "disc": null,
+     "number": "B2",
+     "title": "What You Give Is What You Get",
+     "ms": 227000
+    },
+    {
+     "disc": null,
+     "number": "B3",
+     "title": "Got Me on the Line",
+     "ms": 184000
+    },
+    {
+     "disc": null,
+     "number": "B4",
+     "title": "You Should Know by Now",
+     "ms": 209000
+    },
+    {
+     "disc": null,
+     "number": "B5",
+     "title": "Dangerous but Worth the Risk",
+     "ms": 210000
+    }
+   ]
+  }
+ },
+ "artists": {
+  "6faa7ca7-0d99-4a5e-bfa6-1fd5037520c6": {
+   "type": "Group",
+   "begin": 1965,
+   "origin": "Palo Alto",
+   "members": [
+    {
+     "name": "Ron “Pigpen” McKernan",
+     "roles": []
+    },
+    {
+     "name": "Jerry Garcia",
+     "roles": []
+    },
+    {
+     "name": "Bill Kreutzmann",
+     "roles": []
+    },
+    {
+     "name": "Phil Lesh",
+     "roles": []
+    },
+    {
+     "name": "Bob Weir",
+     "roles": []
+    },
+    {
+     "name": "Mickey Hart",
+     "roles": []
+    },
+    {
+     "name": "Tom Constanten",
+     "roles": []
+    },
+    {
+     "name": "Keith Godchaux",
+     "roles": []
+    },
+    {
+     "name": "Donna Jean Godchaux",
+     "roles": []
+    },
+    {
+     "name": "Brent Mydland",
+     "roles": [
+      "keyboard"
+     ]
+    },
+    {
+     "name": "Vince Welnick",
+     "roles": []
+    },
+    {
+     "name": "Bruce Hornsby",
+     "roles": []
+    },
+    {
+     "name": "Robert Hunter",
+     "roles": []
+    },
+    {
+     "name": "Rob Wasserman",
+     "roles": []
+    }
+   ]
+  },
+  "b071f9fa-14b0-4217-8e97-eb41da73f598": {
+   "type": "Group",
+   "begin": 1962,
+   "origin": "London",
+   "members": [
+    {
+     "name": "Dick Taylor",
+     "roles": [
+      "bass guitar"
+     ]
+    },
+    {
+     "name": "Tony Chapman",
+     "roles": [
+      "drums (drum set)"
+     ]
+    },
+    {
+     "name": "Brian Jones",
+     "roles": [
+      "accordion",
+      "acoustic guitar",
+      "autoharp",
+      "background vocals",
+      "bass guitar",
+      "cello",
+      "electric guitar",
+      "hammered dulcimer",
+      "harmonica",
+      "keyboard",
+      "mandolin",
+      "marimba",
+      "percussion",
+      "recorder",
+      "saxophone",
+      "sitar",
+      "slide guitar"
+     ]
+    },
+    {
+     "name": "Ian Stewart",
+     "roles": [
+      "keyboard",
+      "percussion"
+     ]
+    },
+    {
+     "name": "Mick Jagger",
+     "roles": [
+      "acoustic guitar",
+      "background vocals",
+      "bass guitar",
+      "electric guitar",
+      "harmonica",
+      "keyboard",
+      "lead vocals",
+      "percussion"
+     ]
+    },
+    {
+     "name": "Keith Richards",
+     "roles": [
+      "acoustic guitar",
+      "background vocals",
+      "bass guitar",
+      "electric guitar",
+      "keyboard",
+      "lead vocals"
+     ]
+    },
+    {
+     "name": "Mick Avory",
+     "roles": [
+      "drums (drum set)"
+     ]
+    },
+    {
+     "name": "Bill Wyman",
+     "roles": [
+      "background vocals",
+      "bass guitar",
+      "keyboard",
+      "marimba",
+      "percussion"
+     ]
+    },
+    {
+     "name": "Charlie Watts",
+     "roles": [
+      "drums (drum set)",
+      "percussion"
+     ]
+    },
+    {
+     "name": "Mick Taylor",
+     "roles": [
+      "acoustic guitar",
+      "background vocals",
+      "bass guitar",
+      "electric guitar",
+      "slide guitar"
+     ]
+    },
+    {
+     "name": "Ronnie Wood",
+     "roles": [
+      "acoustic guitar",
+      "background vocals",
+      "bass guitar",
+      "electric guitar",
+      "lap steel guitar",
+      "membranophone",
+      "pedal steel guitar",
+      "saxophone",
+      "slide guitar"
+     ]
+    },
+    {
+     "name": "Darryl Jones",
+     "roles": [
+      "bass"
+     ]
+    },
+    {
+     "name": "Steve Jordan",
+     "roles": [
+      "drums (drum set)"
+     ]
+    }
+   ]
+  },
+  "72c536dc-7137-4477-a521-567eeb840fa8": {
+   "type": "Person",
+   "begin": 1941,
+   "origin": "Duluth",
+   "members": []
+  },
+  "678d88b2-87b0-403b-b63d-5da7465aecc3": {
+   "type": "Group",
+   "begin": 1968,
+   "origin": "London",
+   "members": [
+    {
+     "name": "John Bonham",
+     "roles": [
+      "drums (drum set)"
+     ]
+    },
+    {
+     "name": "John Paul Jones",
+     "roles": [
+      "bass guitar",
+      "keyboard"
+     ]
+    },
+    {
+     "name": "Jimmy Page",
+     "roles": [
+      "guitar"
+     ]
+    },
+    {
+     "name": "Robert Plant",
+     "roles": [
+      "lead vocals"
+     ]
+    }
+   ]
+  },
+  "078a9376-3c04-4280-b7d7-b20e158f345d": {
+   "type": "Group",
+   "begin": 1999,
+   "origin": "Los Angeles",
+   "members": [
+    {
+     "name": "Tim Alexander",
+     "roles": [
+      "percussion",
+      "drums (drum set)"
+     ]
+    },
+    {
+     "name": "Troy Van Leeuwen",
+     "roles": [
+      "guitar"
+     ]
+    },
+    {
+     "name": "Paz Lenchantin",
+     "roles": [
+      "background vocals",
+      "bass guitar",
+      "strings"
+     ]
+    },
+    {
+     "name": "Josh Freese",
+     "roles": [
+      "drums (drum set)",
+      "percussion"
+     ]
+    },
+    {
+     "name": "Billy Howerdel",
+     "roles": [
+      "background vocals",
+      "guitar"
+     ]
+    },
+    {
+     "name": "Maynard James Keenan",
+     "roles": [
+      "lead vocals"
+     ]
+    },
+    {
+     "name": "Danny Lohner",
+     "roles": [
+      "guitar"
+     ]
+    },
+    {
+     "name": "Jeordie White",
+     "roles": [
+      "bass guitar"
+     ]
+    },
+    {
+     "name": "James Iha",
+     "roles": [
+      "guitar",
+      "keyboard"
+     ]
+    },
+    {
+     "name": "Matt McJunkins",
+     "roles": [
+      "background vocals",
+      "bass guitar"
+     ]
+    },
+    {
+     "name": "Jeff Friedl",
+     "roles": [
+      "drums (drum set)"
+     ]
+    }
+   ]
+  },
+  "b10bbbfc-cf9e-42e0-be17-e2c3e1d2600d": {
+   "type": "Group",
+   "begin": 1960,
+   "origin": "Liverpool",
+   "members": [
+    {
+     "name": "Stuart Sutcliffe",
+     "roles": [
+      "bass guitar"
+     ]
+    },
+    {
+     "name": "Tommy Moore",
+     "roles": [
+      "drums (drum set)"
+     ]
+    },
+    {
+     "name": "Norman Chapman",
+     "roles": [
+      "drums (drum set)"
+     ]
+    },
+    {
+     "name": "Pete Best",
+     "roles": [
+      "drums (drum set)"
+     ]
+    },
+    {
+     "name": "Chas Newby",
+     "roles": [
+      "bass guitar"
+     ]
+    },
+    {
+     "name": "John Lennon",
+     "roles": [
+      "guitar",
+      "lead vocals"
+     ]
+    },
+    {
+     "name": "George Harrison",
+     "roles": [
+      "guitar",
+      "lead vocals"
+     ]
+    },
+    {
+     "name": "Paul McCartney",
+     "roles": [
+      "bass guitar",
+      "lead vocals"
+     ]
+    },
+    {
+     "name": "Ringo Starr",
+     "roles": [
+      "drums (drum set)"
+     ]
+    }
+   ]
+  },
+  "8c90ad8c-9150-4c51-a1eb-342232e99d06": {
+   "type": "Group",
+   "begin": 1967,
+   "origin": "Toronto",
+   "members": [
+    {
+     "name": "Robbie Robertson",
+     "roles": [
+      "guitar",
+      "lead vocals"
+     ]
+    },
+    {
+     "name": "Richard Manuel",
+     "roles": [
+      "drums (drum set)",
+      "keyboard",
+      "lap steel guitar",
+      "lead vocals"
+     ]
+    },
+    {
+     "name": "Rick Danko",
+     "roles": [
+      "bass guitar",
+      "fiddle",
+      "lead vocals"
+     ]
+    },
+    {
+     "name": "Levon Helm",
+     "roles": [
+      "drums (drum set)",
+      "guitar",
+      "lead vocals",
+      "mandolin"
+     ]
+    },
+    {
+     "name": "Garth Hudson",
+     "roles": [
+      "accordion",
+      "keyboard",
+      "saxophone"
+     ]
+    },
+    {
+     "name": "Jim Weider",
+     "roles": []
+    },
+    {
+     "name": "Fred Carter, Jr.",
+     "roles": []
+    },
+    {
+     "name": "Randy Ciarlante",
+     "roles": []
+    },
+    {
+     "name": "Richard Bell",
+     "roles": []
+    },
+    {
+     "name": "Stan Szelest",
+     "roles": []
+    }
+   ]
+  },
+  "83d91898-7763-47d7-b03b-b92132375c47": {
+   "type": "Group",
+   "begin": 1965,
+   "origin": "London",
+   "members": [
+    {
+     "name": "Syd Barrett",
+     "roles": [
+      "guitar",
+      "lead vocals"
+     ]
+    },
+    {
+     "name": "Richard Wright",
+     "roles": [
+      "keyboard",
+      "lead vocals"
+     ]
+    },
+    {
+     "name": "Roger Waters",
+     "roles": [
+      "bass guitar",
+      "lead vocals"
+     ]
+    },
+    {
+     "name": "Nick Mason",
+     "roles": [
+      "drums (drum set)",
+      "percussion"
+     ]
+    },
+    {
+     "name": "David Gilmour",
+     "roles": [
+      "guitar",
+      "lead vocals",
+      "slide guitar"
+     ]
+    }
+   ]
+  },
+  "e0827234-3be3-4973-be59-1aa9575b9c76": {
+   "type": "Group",
+   "begin": 1976,
+   "origin": "Hollywood",
+   "members": [
+    {
+     "name": "Stephen Pearcy",
+     "roles": [
+      "lead vocals"
+     ]
+    },
+    {
+     "name": "Chris Hager",
+     "roles": [
+      "electric guitar"
+     ]
+    },
+    {
+     "name": "Jake E. Lee",
+     "roles": [
+      "electric guitar"
+     ]
+    },
+    {
+     "name": "Warren DeMartini",
+     "roles": [
+      "guitar"
+     ]
+    },
+    {
+     "name": "Marq Torien",
+     "roles": [
+      "electric guitar"
+     ]
+    },
+    {
+     "name": "Robbin Crosby",
+     "roles": [
+      "electric guitar"
+     ]
+    },
+    {
+     "name": "Bobby Blotzer",
+     "roles": [
+      "drums (drum set)"
+     ]
+    },
+    {
+     "name": "Juan Croucier",
+     "roles": [
+      "bass guitar"
+     ]
+    },
+    {
+     "name": "Joey Cristofanilli",
+     "roles": [
+      "bass guitar"
+     ]
+    },
+    {
+     "name": "Robbie Crane",
+     "roles": [
+      "bass guitar"
+     ]
+    },
+    {
+     "name": "Keri Kelli",
+     "roles": [
+      "electric guitar"
+     ]
+    },
+    {
+     "name": "Jizzy Pearl",
+     "roles": [
+      "lead vocals"
+     ]
+    },
+    {
+     "name": "John Corabi",
+     "roles": [
+      "background vocals",
+      "electric guitar"
+     ]
+    },
+    {
+     "name": "Carlos Cavazo",
+     "roles": [
+      "electric guitar"
+     ]
+    },
+    {
+     "name": "Scott Griffin",
+     "roles": [
+      "bass guitar"
+     ]
+    },
+    {
+     "name": "Jimmy DeGrasso",
+     "roles": [
+      "drums (drum set)"
+     ]
+    },
+    {
+     "name": "Stacey Blades",
+     "roles": []
+    }
+   ]
+  }
+ }
+}

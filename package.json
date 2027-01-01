@@ -107,7 +107,10 @@
     "dev:disaster-policy": "npm run dev --prefix apps/disaster-policy",
     "build:disaster-policy": "npm run build --prefix apps/disaster-policy",
     "dev:vault": "npm run dev --prefix apps/vault",
-    "build:vault": "npm run build --prefix apps/vault"
+    "build:vault": "npm run build --prefix apps/vault",
+    "push:vault": "node scripts/tools/push-vault.mjs",
+    "build:music-vault": "node scripts/tools/build-music-vault.mjs",
+    "build:genealogy-vault": "node scripts/tools/build-genealogy-vault.mjs"
   },
   "dependencies": {
     "@google-cloud/speech": "^5.0.0",

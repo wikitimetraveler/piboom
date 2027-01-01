@@ -1,74 +1,58 @@
 /**
+ * The Obsidian vault opens without a login; finance and EAD pages keep theirs.
  * Development work by David Lane
  */
-import { jest } from '@jest/globals';
-import { requireVaultAccess } from '../../lib/obsidian-vault-auth.js';
-import {
-  FINANCE_SESSION_COOKIE,
-  FINANCE_WRITE_COOKIE,
-  createFinanceWriteToken,
-  vaultPathNeedsSession,
-} from '../../lib/finance-session.js';
+import { readFileSync } from 'node:fs';
+import express from 'express';
+import http from 'node:http';
+import os from 'node:os';
+import path from 'node:path';
+import fs from 'node:fs/promises';
+import { pagePathNeedsSession } from '../../lib/finance-session.js';
+import { setVaultDirForTests } from '../../services/obsidian-vault.service.js';
+import obsidianVaultRoutes from '../../routes/obsidian-vault.routes.js';
 
-function makeRes() {
-  return {
-    status: jest.fn().mockReturnThis(),
-    json: jest.fn().mockReturnThis(),
-  };
-}
-
-describe('obsidian-vault auth', () => {
-  const prevToken = process.env.OBSIDIAN_VAULT_TOKEN;
-
-  afterEach(() => {
-    if (prevToken === undefined) delete process.env.OBSIDIAN_VAULT_TOKEN;
-    else process.env.OBSIDIAN_VAULT_TOKEN = prevToken;
+describe('obsidian-vault open access', () => {
+  test('vault pages need no session, finance and EAD pages still do', () => {
+    expect(pagePathNeedsSession('/vault')).toBe(false);
+    expect(pagePathNeedsSession('/vault/')).toBe(false);
+    expect(pagePathNeedsSession('/vault/index.html')).toBe(false);
+    expect(pagePathNeedsSession('/ead/')).toBe(true);
+    expect(pagePathNeedsSession('/finance/unit-tests.html')).toBe(true);
   });
 
-  test('vaultPathNeedsSession gates /vault HTML routes only', () => {
-    expect(vaultPathNeedsSession('/vault')).toBe(true);
-    expect(vaultPathNeedsSession('/vault/')).toBe(true);
-    expect(vaultPathNeedsSession('/vault/index.html')).toBe(true);
-    expect(vaultPathNeedsSession('/vault/assets/index.js')).toBe(false);
-    expect(vaultPathNeedsSession('/cameras/')).toBe(false);
-  });
+  test.each(['apps/vault/index.html', 'public/vault/index.html'])(
+    '%s loads no login scripts',
+    (file) => {
+      const html = readFileSync(new URL(`../../${file}`, import.meta.url), 'utf8');
+      expect(html).not.toContain('finance-auth-guard.js');
+      expect(html).not.toContain('finance-write-auth.js');
+    }
+  );
 
-  test('rejects unauthenticated requests and forged page-only cookies', () => {
-    delete process.env.OBSIDIAN_VAULT_TOKEN;
-    const req = { headers: { cookie: `${FINANCE_SESSION_COOKIE}=1` } };
-    const res = makeRes();
-    const next = jest.fn();
-
-    requireVaultAccess(req, res, next);
-    expect(next).not.toHaveBeenCalled();
-    expect(res.status).toHaveBeenCalledWith(401);
-  });
-
-  test('allows signed dc_finance_write session cookie', () => {
-    const token = createFinanceWriteToken();
-    const req = { headers: { cookie: `${FINANCE_WRITE_COOKIE}=${encodeURIComponent(token)}` } };
-    const res = makeRes();
-    const next = jest.fn();
-
-    requireVaultAccess(req, res, next);
-    expect(next).toHaveBeenCalledTimes(1);
-    expect(res.status).not.toHaveBeenCalled();
-  });
-
-  test('allows valid OBSIDIAN_VAULT_TOKEN bearer or header and rejects wrong token', () => {
-    process.env.OBSIDIAN_VAULT_TOKEN = 'secret-vault-token';
-    const nextOk = jest.fn();
-    requireVaultAccess({ headers: { authorization: 'Bearer secret-vault-token' } }, makeRes(), nextOk);
-    expect(nextOk).toHaveBeenCalledTimes(1);
-
-    const nextHeader = jest.fn();
-    requireVaultAccess({ headers: { 'x-obsidian-vault-token': 'secret-vault-token' } }, makeRes(), nextHeader);
-    expect(nextHeader).toHaveBeenCalledTimes(1);
-
-    const resBad = makeRes();
-    const nextBad = jest.fn();
-    requireVaultAccess({ headers: { authorization: 'Bearer wrong-token' } }, resBad, nextBad);
-    expect(nextBad).not.toHaveBeenCalled();
-    expect(resBad.status).toHaveBeenCalledWith(401);
+  test('API answers without a cookie or token', async () => {
+    const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'vault-open-'));
+    setVaultDirForTests(dir);
+    const app = express();
+    app.use(express.json());
+    app.use('/api/obsidian', obsidianVaultRoutes);
+    const server = http.createServer(app);
+    await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+    const base = `http://127.0.0.1:${server.address().port}/api/obsidian`;
+    try {
+      const created = await fetch(`${base}/note`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ path: 'Open.md', content: '# Open\n' }),
+      });
+      expect(created.ok).toBe(true);
+      const read = await fetch(`${base}/note?path=Open.md`);
+      expect(read.status).toBe(200);
+      expect((await read.json()).note.content).toBe('# Open\n');
+    } finally {
+      await new Promise((resolve) => server.close(resolve));
+      setVaultDirForTests(null);
+      await fs.rm(dir, { recursive: true, force: true });
+    }
   });
 });

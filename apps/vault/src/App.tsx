@@ -18,9 +18,29 @@ import VaultTree from './components/VaultTree';
 import CodeMirrorEditor from './components/CodeMirrorEditor';
 import MarkdownPreview from './components/MarkdownPreview';
 import CanvasViewer from './components/CanvasViewer';
+import VaultBoard from './components/VaultBoard';
 import InfoPanel from './components/InfoPanel';
 
 type ViewMode = 'edit' | 'split' | 'preview';
+
+interface WriteAuth {
+  signIn: () => Promise<void>;
+}
+
+/** Opens the site's shared login popup, which reloads the page after a correct password. */
+async function signInToEdit() {
+  const win = window as Window & { FinanceWriteAuth?: WriteAuth };
+  if (!win.FinanceWriteAuth) {
+    await new Promise<void>((resolve, reject) => {
+      const el = document.createElement('script');
+      el.src = '/shared/finance-write-auth.js';
+      el.onload = () => resolve();
+      el.onerror = () => reject(new Error('Could not load the sign-in form'));
+      document.head.appendChild(el);
+    });
+  }
+  await win.FinanceWriteAuth?.signIn();
+}
 
 type DialogState =
   | { kind: 'new-note'; folder: string; isCanvas: boolean }
@@ -37,6 +57,12 @@ function readQueryNote(): string | null {
   } catch {
     return null;
   }
+}
+
+/** The vault opens as a canvas unless the address points at one note. */
+function readBoardMode(): boolean {
+  const params = new URLSearchParams(window.location.search);
+  return params.get('view') === 'canvas' || !params.get('note');
 }
 
 function writeQueryNote(notePath: string | null) {
@@ -61,11 +87,12 @@ export default function App() {
   const [viewMode, setViewMode] = useState<ViewMode>('split');
   const [showSidebar, setShowSidebar] = useState<boolean>(true);
   const [showInfo, setShowInfo] = useState<boolean>(true);
+  const [boardMode, setBoardMode] = useState<boolean>(readBoardMode);
+  const boardSearchRef = useRef<HTMLInputElement | null>(null);
 
   const [loading, setLoading] = useState<boolean>(true);
   const [noteLoading, setNoteLoading] = useState<boolean>(false);
   const [saving, setSaving] = useState<boolean>(false);
-  const [authRequired, setAuthRequired] = useState<boolean>(false);
   const [errorMsg, setErrorMsg] = useState<string>('');
   const [toastMsg, setToastMsg] = useState<string>('');
   const [conflict, setConflict] = useState<{ message: string; currentVersion?: string } | null>(null);
@@ -91,6 +118,13 @@ export default function App() {
     return () => observer.disconnect();
   }, []);
 
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    if (boardMode) url.searchParams.set('view', 'canvas');
+    else url.searchParams.delete('view');
+    window.history.replaceState({}, '', url.toString());
+  }, [boardMode]);
+
   const flashToast = useCallback((msg: string) => {
     setToastMsg(msg);
     window.setTimeout(() => {
@@ -100,10 +134,6 @@ export default function App() {
 
   const handleApiError = useCallback((err: unknown) => {
     if (err instanceof VaultApiError) {
-      if (err.status === 401 || err.code === 'AUTH_REQUIRED') {
-        setAuthRequired(true);
-        return;
-      }
       setErrorMsg(err.message);
       return;
     }
@@ -120,7 +150,7 @@ export default function App() {
     async (notePath: string, opts?: { skipDirtyCheck?: boolean }) => {
       if (!opts?.skipDirtyCheck && activeNote && draft !== activeNote.content) {
         const ok = window.confirm('You have unsaved changes. Discard them and open another file?');
-        if (!ok) return;
+        if (!ok) return false;
       }
       setNoteLoading(true);
       setErrorMsg('');
@@ -133,8 +163,10 @@ export default function App() {
         if (note.noteKind === 'canvas') {
           setViewMode('preview');
         }
+        return true;
       } catch (err) {
         handleApiError(err);
+        return false;
       } finally {
         setNoteLoading(false);
       }
@@ -142,14 +174,22 @@ export default function App() {
     [activeNote, draft, handleApiError]
   );
 
+  const openFromBoard = useCallback(
+    async (notePath: string) => {
+      // Reopening the note already being edited must not throw away its draft.
+      if (activeNote?.path === notePath || (await openNote(notePath))) setBoardMode(false);
+    },
+    [activeNote, openNote]
+  );
+
   // Initial vault load
   const loadVault = useCallback(async () => {
     setLoading(true);
     setErrorMsg('');
-    setAuthRequired(false);
     try {
       const st = await fetchStatus();
       setStatus(st);
+      if (!st.writable) setViewMode('preview');
       if (!st.configured) {
         setTreeNodes([]);
         setActiveNote(null);
@@ -201,13 +241,17 @@ export default function App() {
     const onKey = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
+        if (boardMode) {
+          boardSearchRef.current?.focus();
+          return;
+        }
         setShowSidebar(true);
         window.setTimeout(() => searchInputRef.current?.focus(), 0);
       }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, []);
+  }, [boardMode]);
 
   // Debounced full-text search
   useEffect(() => {
@@ -312,6 +356,7 @@ export default function App() {
         writeQueryNote(note.path);
         setConflict(null);
         setViewMode(note.noteKind === 'canvas' ? 'split' : 'edit');
+        setBoardMode(false);
         flashToast(`Created ${note.name}`);
       } else if (dialog.kind === 'new-folder') {
         const name = dialogValue.trim().replace(/^\/+/, '');
@@ -361,37 +406,12 @@ export default function App() {
     }
   };
 
-  const handleSignIn = async () => {
-    if (window.FinanceWriteAuth?.signIn) {
-      await window.FinanceWriteAuth.signIn();
-    } else {
-      window.location.href = `/?returnTo=${encodeURIComponent(window.location.pathname)}&financeLogin=1`;
-    }
-  };
-
   if (loading) {
     return (
       <div className="vault-state-screen">
         <div className="vault-door-mark" aria-hidden="true" />
         <i className="bi bi-arrow-repeat vault-spin" />
         <p>Turning the vault dial...</p>
-      </div>
-    );
-  }
-
-  if (authRequired) {
-    return (
-      <div className="vault-state-screen">
-        <div className="vault-state-card">
-          <div className="vault-door-mark" aria-hidden="true" />
-          <h1>Vault locked</h1>
-          <p>
-            Sign in to open the steel door and read the private notes inside.
-          </p>
-          <button type="button" className="vault-btn-primary" onClick={handleSignIn}>
-            <i className="bi bi-box-arrow-in-right" /> Sign in
-          </button>
-        </div>
       </div>
     );
   }
@@ -418,9 +438,9 @@ export default function App() {
   }
 
   return (
-    <div className={`vault-shell${darkMode ? ' is-dark' : ''}`}>
+    <div className={`vault-shell${darkMode ? ' is-dark' : ''}${status.writable ? '' : ' is-readonly'}`}>
       {/* Sidebar */}
-      {showSidebar && (
+      {showSidebar && !boardMode && (
         <aside className="vault-sidebar">
           <div className="vault-sidebar-head">
             <div className="vault-brand" title={status.vaultName}>
@@ -430,7 +450,7 @@ export default function App() {
             <div className="vault-sidebar-actions">
               <button
                 type="button"
-                className="vault-icon-btn"
+                className="vault-icon-btn vault-create"
                 title="New Markdown note"
                 onClick={() => openDialog({ kind: 'new-note', folder: '', isCanvas: false }, '')}
               >
@@ -438,7 +458,7 @@ export default function App() {
               </button>
               <button
                 type="button"
-                className="vault-icon-btn"
+                className="vault-icon-btn vault-create"
                 title="New Canvas"
                 onClick={() => openDialog({ kind: 'new-note', folder: '', isCanvas: true }, '')}
               >
@@ -446,7 +466,7 @@ export default function App() {
               </button>
               <button
                 type="button"
-                className="vault-icon-btn"
+                className="vault-icon-btn vault-create"
                 title="New folder"
                 onClick={() => openDialog({ kind: 'new-folder', folder: '' }, '')}
               >
@@ -544,16 +564,23 @@ export default function App() {
       <main className="vault-main">
         <header className="vault-topbar">
           <div className="vault-topbar-left">
-            <button
-              type="button"
-              className="vault-icon-btn"
-              onClick={() => setShowSidebar((v) => !v)}
-              title="Toggle file sidebar"
-            >
-              <i className="bi bi-layout-sidebar" />
-            </button>
+            {!boardMode && (
+              <button
+                type="button"
+                className="vault-icon-btn"
+                onClick={() => setShowSidebar((v) => !v)}
+                title="Toggle file sidebar"
+              >
+                <i className="bi bi-layout-sidebar" />
+              </button>
+            )}
             <div className="vault-title-wrap">
-              {activeNote ? (
+              {boardMode ? (
+                <>
+                  <span className="vault-door-mark vault-door-mark--sm" aria-hidden="true" />
+                  <span className="vault-note-path">{status.vaultName || 'Vault'}</span>
+                </>
+              ) : activeNote ? (
                 <>
                   <i
                     className={`bi ${activeNote.noteKind === 'canvas' ? 'bi-diagram-3' : 'bi-file-earmark-text'}`}
@@ -570,7 +597,44 @@ export default function App() {
           </div>
 
           <div className="vault-topbar-right">
-            {activeNote && (
+            <div className="vault-mode-group" role="group" aria-label="Vault view">
+              <button
+                type="button"
+                className={boardMode ? 'is-active' : ''}
+                aria-pressed={boardMode}
+                onClick={() => setBoardMode(true)}
+              >
+                Canvas
+              </button>
+              <button
+                type="button"
+                className={boardMode ? '' : 'is-active'}
+                aria-pressed={!boardMode}
+                onClick={() => setBoardMode(false)}
+              >
+                Notes
+              </button>
+            </div>
+            {status.signInToEdit && (
+              <button
+                type="button"
+                className="vault-btn-primary vault-btn-sm"
+                onClick={() => void signInToEdit().catch(handleApiError)}
+              >
+                Sign in to edit
+              </button>
+            )}
+            {boardMode && !status.signInToEdit && (
+              <button
+                type="button"
+                className="vault-btn-primary vault-btn-sm"
+                disabled={!status.writable}
+                onClick={() => openDialog({ kind: 'new-note', folder: '', isCanvas: false }, '')}
+              >
+                <i className="bi bi-plus-lg" /> New note
+              </button>
+            )}
+            {!boardMode && activeNote && (
               <>
                 <div className="vault-mode-group" role="group" aria-label="View mode">
                   <button
@@ -596,7 +660,7 @@ export default function App() {
                   </button>
                 </div>
 
-                <button
+                {!status.signInToEdit && <button
                   type="button"
                   className="vault-btn-primary vault-btn-sm"
                   disabled={saving || !isDirty || !status.writable}
@@ -605,18 +669,20 @@ export default function App() {
                 >
                   <i className={`bi ${saving ? 'bi-arrow-repeat vault-spin' : 'bi-floppy'}`} />
                   <span>{saving ? 'Saving' : 'Save'}</span>
-                </button>
+                </button>}
               </>
             )}
 
-            <button
-              type="button"
-              className={`vault-icon-btn${showInfo ? ' is-active' : ''}`}
-              onClick={() => setShowInfo((v) => !v)}
-              title="Toggle details & backlinks"
-            >
-              <i className="bi bi-layout-sidebar-reverse" />
-            </button>
+            {!boardMode && (
+              <button
+                type="button"
+                className={`vault-icon-btn${showInfo ? ' is-active' : ''}`}
+                onClick={() => setShowInfo((v) => !v)}
+                title="Toggle details & backlinks"
+              >
+                <i className="bi bi-layout-sidebar-reverse" />
+              </button>
+            )}
           </div>
         </header>
 
@@ -653,6 +719,14 @@ export default function App() {
           </div>
         )}
 
+        {boardMode ? (
+          <VaultBoard
+            files={allFiles}
+            vaultName={status.vaultName}
+            searchRef={boardSearchRef}
+            onOpenNote={(p) => void openFromBoard(p)}
+          />
+        ) : (
         <div className={`vault-workspace mode-${viewMode}`}>
           {!activeNote ? (
             <div className="vault-empty-editor">
@@ -711,6 +785,7 @@ export default function App() {
             />
           )}
         </div>
+        )}
       </main>
 
       {toastMsg && <div className="vault-toast">{toastMsg}</div>}

@@ -9,7 +9,9 @@ import {
   updateAlbum,
   deleteAlbum,
   getCollectionStats,
-  getNextStorageSlot
+  getNextStorageSlot,
+  getAlbumDiscovery,
+  enrichAlbumRecord
 } from '../controllers/collection.controller.js';
 
 const router = express.Router();
@@ -26,6 +28,12 @@ router.get('/stats', getCollectionStats);
 // Next physical shelf slot for zone A–G (before /:id)
 router.get('/storage/next-slot', getNextStorageSlot);
 
+// Band & recording discovery payload for an album
+router.get('/:id/discovery', getAlbumDiscovery);
+
+// Enrich a single album record on demand
+router.post('/:id/enrich', enrichAlbumRecord);
+
 // Get single album by ID
 router.get('/:id', getAlbumById);
 
@@ -36,4 +44,3 @@ router.patch('/:id', updateAlbum);
 router.delete('/:id', deleteAlbum);
 
 export default router;
-

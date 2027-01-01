@@ -11,9 +11,11 @@ import {
   deleteEntry,
   extractTags,
   extractWikilinks,
+  getVaultGraph,
   getVaultStatus,
   getVaultTree,
   normalizeRelativePath,
+  noteExcerpt,
   parseCanvas,
   parseFrontmatter,
   readNote,
@@ -37,6 +39,45 @@ describe('obsidian-vault.service', () => {
     setVaultDirForTests(null);
     await fs.rm(vaultDir, { recursive: true, force: true });
     await fs.rm(outsideDir, { recursive: true, force: true });
+  });
+
+  describe('whole-vault graph', () => {
+    test('lists every note and resolves links by path, then by name', async () => {
+      await createNote({
+        path: 'Music/Band.md',
+        content: '---\ntags:\n  - rock\n---\n# Band\n\nPlayed [[Fillmore|the Fillmore]] and [[music/album]]. [[Fillmore#Shows]] [[Nowhere]] [[Band]]\n',
+      });
+      await createNote({ path: 'Music/Album.md', content: '# Album\n' });
+      await createNote({ path: 'Places/Fillmore.md', content: 'Hall\n' });
+      await createNote({
+        path: 'Board.canvas',
+        content: JSON.stringify({ nodes: [{ id: 'a', type: 'file', file: 'Music/Band.md' }], edges: [] }),
+      });
+
+      const { nodes, links } = await getVaultGraph();
+      const pairs = links.map(([a, b]) => `${nodes[a].path} > ${nodes[b].path}`).sort();
+
+      expect(nodes).toHaveLength(4);
+      // Repeated, missing, and self links are left out.
+      expect(pairs).toEqual([
+        'Board.canvas > Music/Band.md',
+        'Music/Band.md > Music/Album.md',
+        'Music/Band.md > Places/Fillmore.md',
+      ]);
+      const band = nodes.find((n) => n.path === 'Music/Band.md');
+      expect(band).toMatchObject({ name: 'Band', noteKind: 'markdown', tags: ['rock'] });
+      expect(band.excerpt).toMatch(/^Played the Fillmore and music\/album\./);
+    });
+
+    test('a broken canvas file does not break the graph', async () => {
+      await createNote({ path: 'Bad.canvas', content: '{nope' });
+      await expect(getVaultGraph()).resolves.toMatchObject({ links: [], nodes: [{ path: 'Bad.canvas' }] });
+    });
+
+    test('excerpt skips headings and callouts, keeps inline code, and is cut to length', () => {
+      expect(noteExcerpt('# Title\n> [!info] Synced\n> Source: `a.md`\n\n- **Bold** [site](https://x.y) `code`\n')).toBe('Bold site code');
+      expect(noteExcerpt('word '.repeat(100), 20)).toHaveLength(20);
+    });
   });
 
   describe('path safety', () => {

@@ -1,18 +1,8 @@
 /**
- * Obsidian Vault API controller — thin wrapper over services/obsidian-vault.service.js
+ * Obsidian Vault API controller — thin wrapper over the folder or Postgres vault store
  * Development work by David Lane
  */
-import {
-  getVaultStatus,
-  getVaultTree,
-  readNote,
-  createNote,
-  updateNote,
-  createFolder,
-  renameEntry,
-  deleteEntry,
-  searchVault,
-} from '../services/obsidian-vault.service.js';
+import { canEditVault, vaultStore } from '../lib/obsidian-vault-access.js';
 
 function statusFor(code) {
   switch (code) {
@@ -48,10 +38,16 @@ function sendError(res, err) {
   return res.status(statusFor(code)).json(payload);
 }
 
-export async function status(_req, res) {
+export async function status(req, res) {
   try {
-    const info = await getVaultStatus();
-    return res.json({ success: true, ...info });
+    const info = await vaultStore().getVaultStatus();
+    const canEdit = canEditVault(req);
+    return res.json({
+      success: true,
+      ...info,
+      writable: info.writable && canEdit,
+      signInToEdit: info.writable && !canEdit,
+    });
   } catch (err) {
     return sendError(res, err);
   }
@@ -59,7 +55,16 @@ export async function status(_req, res) {
 
 export async function tree(_req, res) {
   try {
-    const data = await getVaultTree();
+    const data = await vaultStore().getVaultTree();
+    return res.json({ success: true, ...data });
+  } catch (err) {
+    return sendError(res, err);
+  }
+}
+
+export async function graph(_req, res) {
+  try {
+    const data = await vaultStore().getVaultGraph();
     return res.json({ success: true, ...data });
   } catch (err) {
     return sendError(res, err);
@@ -68,7 +73,7 @@ export async function tree(_req, res) {
 
 export async function search(req, res) {
   try {
-    const data = await searchVault(req.query.q || '', { limit: req.query.limit });
+    const data = await vaultStore().searchVault(req.query.q || '', { limit: req.query.limit });
     return res.json({ success: true, ...data });
   } catch (err) {
     return sendError(res, err);
@@ -77,7 +82,7 @@ export async function search(req, res) {
 
 export async function getNote(req, res) {
   try {
-    const note = await readNote(req.query.path || '');
+    const note = await vaultStore().readNote(req.query.path || '');
     return res.json({ success: true, note });
   } catch (err) {
     return sendError(res, err);
@@ -86,7 +91,7 @@ export async function getNote(req, res) {
 
 export async function postNote(req, res) {
   try {
-    const note = await createNote({
+    const note = await vaultStore().createNote({
       path: req.body?.path || '',
       content: req.body?.content,
     });
@@ -98,7 +103,7 @@ export async function postNote(req, res) {
 
 export async function putNote(req, res) {
   try {
-    const note = await updateNote({
+    const note = await vaultStore().updateNote({
       path: req.body?.path || '',
       content: req.body?.content,
       expectedVersion: req.body?.expectedVersion,
@@ -111,7 +116,7 @@ export async function putNote(req, res) {
 
 export async function postFolder(req, res) {
   try {
-    const folder = await createFolder(req.body?.path || '');
+    const folder = await vaultStore().createFolder(req.body?.path || '');
     return res.status(201).json({ success: true, folder });
   } catch (err) {
     return sendError(res, err);
@@ -120,7 +125,7 @@ export async function postFolder(req, res) {
 
 export async function patchRename(req, res) {
   try {
-    const result = await renameEntry({
+    const result = await vaultStore().renameEntry({
       from: req.body?.from || '',
       to: req.body?.to || '',
     });
@@ -132,7 +137,7 @@ export async function patchRename(req, res) {
 
 export async function deleteNote(req, res) {
   try {
-    const result = await deleteEntry(req.query.path || req.body?.path || '');
+    const result = await vaultStore().deleteEntry(req.query.path || req.body?.path || '');
     return res.json({ success: true, ...result });
   } catch (err) {
     return sendError(res, err);

@@ -1206,7 +1206,7 @@
             <!-- Camera Preview -->
             <div id="cameraPreview" style="display: none; margin-top: 15px;">
               <div style="position: relative; display: inline-block; background: #000; border-radius: 15px; padding: 10px;">
-                <video id="cameraVideo" autoplay playsinline style="max-width: 100%; max-height: 600px; border-radius: 10px; box-shadow: 0 4px 15px rgba(0,0,0,0.3);"></video>
+                <video id="cameraVideo" autoplay playsinline muted style="max-width: 100%; max-height: 600px; border-radius: 10px; box-shadow: 0 4px 15px rgba(0,0,0,0.3);"></video>
                 <!-- Square framing guide overlay -->
                 <div id="cameraFrameGuide" style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); border: 4px solid #4CAF50; box-shadow: 0 0 0 9999px rgba(0,0,0,0.5); pointer-events: none;"></div>
                 <canvas id="cameraCanvas" style="display: none;"></canvas>
@@ -1490,6 +1490,15 @@ let placesApiReady = false;
 let cameraStream = null;
 let cameraVideo = null;
 let cameraSupported = false;
+let cameraRequestInFlight = false;
+
+function hasLiveCameraStream() {
+  return !!(
+    cameraStream &&
+    typeof cameraStream.getTracks === 'function' &&
+    cameraStream.getTracks().some((track) => track.readyState === 'live')
+  );
+}
 let currentAIAnalysis = null; // Store current AI analysis for artist
 const CAMERA_STATUS_ICONS = {
   info: 'bi-info-circle',
@@ -2539,8 +2548,19 @@ async function addSelectedMultiAlbumsToCollection() {
 
 // Start camera for live capture
 async function startCamera() {
-  if (cameraStream) {
+  if (cameraRequestInFlight) {
     return;
+  }
+  if (hasLiveCameraStream()) {
+    document.getElementById('cameraPreview').style.display = 'block';
+    document.getElementById('capturedPreview').style.display = 'none';
+    document.getElementById('startCameraBtn').style.display = 'none';
+    document.getElementById('stopCameraBtn').style.display = 'inline-block';
+    return;
+  }
+  if (cameraStream) {
+    cameraStream.getTracks().forEach(track => track.stop());
+    cameraStream = null;
   }
   if (!cameraSupported) {
     const msg =
@@ -2550,6 +2570,9 @@ async function startCamera() {
     updateCameraStatus(msg, 'error');
     return;
   }
+  const startBtn = document.getElementById('startCameraBtn');
+  cameraRequestInFlight = true;
+  if (startBtn) startBtn.disabled = true;
   try {
     setCameraLoading(true);
     updateCameraStatus('', 'info');
@@ -2564,6 +2587,9 @@ async function startCamera() {
         });
     cameraVideo = document.getElementById('cameraVideo');
     cameraVideo.srcObject = cameraStream;
+    if (typeof cameraVideo.play === 'function') {
+      cameraVideo.play().catch(() => {});
+    }
     document.getElementById('cameraPreview').style.display = 'block';
     document.getElementById('startCameraBtn').style.display = 'none';
     document.getElementById('stopCameraBtn').style.display = 'inline-block';
@@ -2590,6 +2616,9 @@ async function startCamera() {
         ? getDiscoveryCameraUnavailableMessage('tap Upload Photo instead.')
         : 'Camera unavailable — tap Upload Photo instead.';
     updateCameraStatus(msg, 'error');
+  } finally {
+    cameraRequestInFlight = false;
+    if (startBtn) startBtn.disabled = !cameraSupported;
   }
 }
 
@@ -2864,8 +2893,8 @@ function addAnotherAlbum() {
     document.getElementById('capturedImg').src = '';
     document.getElementById('capturedPreview').style.display = 'none';
     
-    // Restart camera if it was stopped
-    if (!cameraStream) {
+    // Restart camera if it was stopped or ended
+    if (!hasLiveCameraStream()) {
       document.getElementById('cameraPreview').style.display = 'none';
     } else {
       document.getElementById('cameraPreview').style.display = 'block';

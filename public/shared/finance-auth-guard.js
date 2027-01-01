@@ -23,14 +23,12 @@
   const financePath = window.location.pathname.toLowerCase();
   const isEadPage =
     financePath === '/ead' || financePath === '/ead/' || financePath === '/ead/index.html';
-  const isVaultPage =
-    financePath === '/vault' || financePath === '/vault/' || financePath === '/vault/index.html';
   const isFinancePage = financePath.startsWith(FINANCE_PATH_PREFIX) || financePath === '/finance';
-  if (!isEadPage && !isVaultPage && !isFinancePage) {
+  if (!isEadPage && !isFinancePage) {
     return;
   }
 
-  if (!isEadPage && !isVaultPage && PUBLIC_FINANCE_PAGES.has(financePath)) {
+  if (!isEadPage && PUBLIC_FINANCE_PAGES.has(financePath)) {
     return;
   }
 
