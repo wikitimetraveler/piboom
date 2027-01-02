@@ -3,7 +3,6 @@
  */
 import {
   countSongs,
-  dropSwappedDates,
   formatSet,
   groupRecords,
   matchKey,
@@ -51,18 +50,6 @@ describe('music vault notes', () => {
     expect(albums[0].recordIds).toEqual([66, 79]);
     expect(albums[1].artist).toBe('The Monkees');
     expect(review.map((r) => r.id)).toEqual([79, 204, 204]);
-  });
-
-  test('dropSwappedDates removes the older day/month-swapped twin only', () => {
-    const venue = { venue: 'Soldier Field', city: 'Chicago' };
-    const { kept, dropped } = dropSwappedDates([
-      { id: 4, date: '1995-09-07', ...venue },
-      { id: 563, date: '1995-07-09', ...venue },
-      { id: 6, date: '1995-06-06', ...venue },
-      { id: 700, date: '1972-05-04', venue: 'Olympia', city: 'Paris' },
-    ]);
-    expect(dropped.map((s) => s.id)).toEqual([4]);
-    expect(kept.map((s) => s.id)).toEqual([563, 6, 700]);
   });
 
   test('setlists keep segues, skip tape, and count a song once per show', () => {

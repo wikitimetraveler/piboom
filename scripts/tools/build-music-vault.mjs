@@ -19,7 +19,6 @@ import { parseFrontmatter } from '../../services/obsidian-vault.service.js';
 import {
   buildFrontmatter,
   countSongs,
-  dropSwappedDates,
   escapeMarkdown,
   formatDuration,
   formatSet,
@@ -375,8 +374,7 @@ for (const entry of collectionArtists) {
 }
 
 // ---- Grateful Dead shows, venues, songs ---------------------------------------------------
-const { kept, dropped } = dropSwappedDates(showRows);
-const shows = kept.map((s) => ({ ...s, sets: parseSetlist(s.setlist) }));
+const shows = showRows.map((s) => ({ ...s, sets: parseSetlist(s.setlist) }));
 const touring = shows.filter((s) => s.date < '1996');
 const yearNote = (date) => (date < '1996' ? `Grateful Dead ${date.slice(0, 4)}` : 'Fare Thee Well 2015');
 const place = (s) => [s.city, s.state, s.country === 'United States' ? '' : s.country].filter(Boolean).join(', ');
@@ -582,7 +580,7 @@ console.log(
     {
       dryRun: DRY_RUN, ...stats,
       ownedAlbums: albums.length, newArtists, review: review.length,
-      shows: touring.length, fareTheeWell: shows.length - touring.length, swappedDuplicatesSkipped: dropped.length,
+      shows: touring.length, fareTheeWell: shows.length - touring.length,
       venueNotes: bigVenues.length, songTitles: songs.length,
       trackLists: releases.filter((r) => r?.found).length,
       noTrackMatch: releases.filter((r) => r && !r.found).length,

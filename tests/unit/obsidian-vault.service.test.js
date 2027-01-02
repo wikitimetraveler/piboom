@@ -4,6 +4,7 @@
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
+import { config } from '../../config/index.js';
 import {
   DEFAULT_CANVAS_CONTENT,
   createFolder,
@@ -159,12 +160,16 @@ describe('obsidian-vault.service', () => {
     test('reports unconfigured or missing vault cleanly', async () => {
       setVaultDirForTests(null);
       const prev = process.env.OBSIDIAN_VAULT_DIR;
+      // config read .env at import, so a developer's own vault folder has to be cleared there too.
+      const prevConfig = config.obsidianVaultDir;
       delete process.env.OBSIDIAN_VAULT_DIR;
+      config.obsidianVaultDir = '';
       try {
         const uncfg = await getVaultStatus();
         expect(uncfg.configured).toBe(false);
       } finally {
         if (prev !== undefined) process.env.OBSIDIAN_VAULT_DIR = prev;
+        config.obsidianVaultDir = prevConfig;
       }
 
       setVaultDirForTests(path.join(outsideDir, 'does-not-exist'));
