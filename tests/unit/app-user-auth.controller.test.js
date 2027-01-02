@@ -45,11 +45,11 @@ describe('app-user-auth.controller', () => {
     expect(res.body).toEqual({ valid: true });
     const [page, write] = res.headers['Set-Cookie'];
     expect(page).toMatch(/dc_finance_session=1/);
-    expect(write).toMatch(/^dc_finance_write=v1\..*HttpOnly/);
+    expect(write).toMatch(/^dc_finance_write=v2\..*HttpOnly/);
 
     const session = mockRes();
     getSession({ headers: { cookie: write.split(';')[0] } }, session);
-    expect(session.body).toEqual({ canWrite: true });
+    expect(session.body).toEqual({ canWrite: true, userId: 'demo-analyst-4' });
   });
 
   test('postVerifyUserPassword sets no cookies for a wrong password', async () => {
@@ -62,7 +62,7 @@ describe('app-user-auth.controller', () => {
   test('getSession does not trust the page cookie', () => {
     const res = mockRes();
     getSession({ headers: { cookie: 'dc_finance_session=1' } }, res);
-    expect(res.body).toEqual({ canWrite: false });
+    expect(res.body).toEqual({ canWrite: false, userId: null });
     expect(res.headers['Cache-Control']).toBe('no-store');
   });
 

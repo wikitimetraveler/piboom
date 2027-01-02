@@ -46,8 +46,11 @@ await jest.unstable_mockModule('../../services/governor-declarations.service.js'
   syncGovernorDeclarationsFromOpenFema,
 }));
 
+const ingestHazardWebcams = jest.fn();
+const geocodeCountyStateWithCache = jest.fn();
+
 await jest.unstable_mockModule('../../services/hazard-webcam-ingest.service.js', () => ({
-  ingestHazardWebcams: jest.fn(),
+  ingestHazardWebcams,
   getHazardWebcamById: jest.fn(),
   getHazardWebcamStats: jest.fn(),
   resolveUsgsNimsLatestImage: jest.fn(),
@@ -56,7 +59,7 @@ await jest.unstable_mockModule('../../services/hazard-webcam-ingest.service.js',
 }));
 
 await jest.unstable_mockModule('../../services/geocoding-cache.service.js', () => ({
-  geocodeCountyStateWithCache: jest.fn(),
+  geocodeCountyStateWithCache,
 }));
 
 await jest.unstable_mockModule('../../services/disaster-impact-graph.service.js', () => ({
@@ -77,7 +80,16 @@ await jest.unstable_mockModule('../../services/disaster-risk.service.js', () => 
   batchAnalyzeRisk,
 }));
 
-const { geocodeAddress, listDisasters, statsDisasters, refreshDisasters } = await import('../../controllers/disasters.controller.js');
+const {
+  geocodeAddress,
+  listDisasters,
+  statsDisasters,
+  refreshDisasters,
+  getRefreshStatus,
+  refreshCameras,
+  exportCsv,
+  analyzeSpreadsheet,
+} = await import('../../controllers/disasters.controller.js');
 
 const createRes = () => {
   const res = {};
@@ -326,5 +338,125 @@ describe('disasters.controller statsDisasters & refreshDisasters', () => {
         }),
       })
     );
+  });
+
+  test('exportCsv honors query filters and neutralizes formula injection', async () => {
+    mockPoolQuery.mockResolvedValueOnce({
+      rows: [
+        {
+          source: 'fema',
+          event_type: 'hurricane',
+          county_name: 'Bay, FL',
+          state_abbr: 'FL',
+          start_time: '2026-10-01T00:00:00.000Z',
+          end_time: null,
+          title: '=HYPERLINK("http://evil")',
+          lat: 30.1,
+          lng: -85.6,
+        },
+      ],
+    });
+    const res = createRes();
+    res.setHeader = jest.fn();
+    res.send = jest.fn();
+
+    await exportCsv({ query: { state: 'FL', source: 'fema' } }, res);
+
+    expect(mockPoolQuery.mock.calls[0][0]).toContain('UPPER(TRIM(state_abbr))');
+    expect(mockPoolQuery.mock.calls[0][1]).toEqual(['FL', 'fema']);
+    expect(res.send).toHaveBeenCalled();
+    const body = res.send.mock.calls[0][0];
+    expect(body).toContain(`"'=HYPERLINK(""http://evil"")"`);
+    expect(body).toContain('"Bay, FL"');
+  });
+
+  test('analyzeSpreadsheet enforces 500-property payload limit', async () => {
+    const res = createRes();
+    const properties = Array.from({ length: 501 }, (_, i) => ({ address: `${i} Main St` }));
+    await analyzeSpreadsheet({ body: { properties } }, res);
+    expect(res.status).toHaveBeenCalledWith(400);
+    expect(res.json).toHaveBeenCalledWith(
+      expect.objectContaining({ success: false })
+    );
+  });
+
+  test('refreshDisasters rejects concurrent refresh with 409 REFRESH_IN_PROGRESS', async () => {
+    let release;
+    const gate = new Promise((resolve) => { release = resolve; });
+    ingestFema.mockImplementation(() => gate.then(() => ({ inserted: 0, skipped: 0, fetched: 0 })));
+    ingestFirmsNrt.mockResolvedValue({ inserted: 0, skipped: 0, fetched: 0 });
+    ingestUsgsQuakes.mockResolvedValue({ inserted: 0, skipped: 0, fetched: 0 });
+    ingestNwsCap.mockResolvedValue({ inserted: 0, skipped: 0, fetched: 0 });
+    ingestNhc.mockResolvedValue({ inserted: 0, skipped: 0, fetched: 0 });
+    getAllLoans.mockResolvedValue([]);
+
+    const res1 = createRes();
+    const res2 = createRes();
+    const p1 = refreshDisasters({ query: {} }, res1);
+    await refreshDisasters({ query: {} }, res2);
+
+    expect(res2.status).toHaveBeenCalledWith(409);
+    expect(res2.json).toHaveBeenCalledWith(
+      expect.objectContaining({ success: false, code: 'REFRESH_IN_PROGRESS' })
+    );
+    release();
+    await p1;
+    expect(res1.status).toHaveBeenCalledWith(200);
+  });
+
+  test('refreshDisasters with async=1 returns 202 and tracks job completion', async () => {
+    ingestFema.mockResolvedValue({ inserted: 1, skipped: 0, fetched: 1 });
+    ingestFirmsNrt.mockResolvedValue({ inserted: 0, skipped: 0, fetched: 0 });
+    ingestUsgsQuakes.mockResolvedValue({ inserted: 0, skipped: 0, fetched: 0 });
+    ingestNwsCap.mockResolvedValue({ inserted: 0, skipped: 0, fetched: 0 });
+    ingestNhc.mockResolvedValue({ inserted: 0, skipped: 0, fetched: 0 });
+    getAllLoans.mockResolvedValue([]);
+
+    const res = createRes();
+    await refreshDisasters({ query: { async: '1' } }, res);
+    expect(res.status).toHaveBeenCalledWith(202);
+    const body = res.json.mock.calls[0][0];
+    expect(body.async).toBe(true);
+    expect(body.jobId).toBeTruthy();
+
+    await new Promise((resolve) => setTimeout(resolve, 25));
+    const statusRes = createRes();
+    getRefreshStatus({ params: { jobId: body.jobId } }, statusRes);
+    const statusBody = statusRes.json.mock.calls[0][0];
+    expect(statusBody.success).toBe(true);
+    expect(statusBody.job.status).toBe('completed');
+    expect(statusBody.job.progressPct).toBe(100);
+  });
+
+  test('refreshCameras rejects concurrent runs with 409 CAMERA_REFRESH_IN_PROGRESS', async () => {
+    let release;
+    const gate = new Promise((resolve) => { release = resolve; });
+    ingestHazardWebcams.mockImplementation(() => gate.then(() => ({ upserted: 1 })));
+
+    const res1 = createRes();
+    const res2 = createRes();
+    const p1 = refreshCameras({ query: {} }, res1);
+    await refreshCameras({ query: {} }, res2);
+
+    expect(res2.status).toHaveBeenCalledWith(409);
+    expect(res2.json).toHaveBeenCalledWith(
+      expect.objectContaining({ success: false, code: 'CAMERA_REFRESH_IN_PROGRESS' })
+    );
+    release();
+    await p1;
+    expect(res1.json).toHaveBeenCalledWith(expect.objectContaining({ success: true }));
+  });
+
+  test('listDisasters?geocode=1 skips geocoding for unauthenticated remote callers', async () => {
+    geocodeCountyStateWithCache.mockReset();
+    mockPoolQuery
+      .mockResolvedValueOnce({ rows: [{ total: 1 }] })
+      .mockResolvedValueOnce({
+        rows: [{ id: 1, source: 'fema', county_name: 'Bay', state_abbr: 'FL', lat: null, lng: null }],
+      });
+
+    const res = createRes();
+    await listDisasters({ query: { geocode: '1' }, headers: { 'x-forwarded-for': '203.0.113.9' }, ip: '10.0.0.1' }, res);
+    expect(geocodeCountyStateWithCache).not.toHaveBeenCalled();
   });
 });

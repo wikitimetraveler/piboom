@@ -21,41 +21,90 @@
       <div class="du-hero-inner">
         <div class="d-flex flex-wrap justify-content-between align-items-start gap-3">
           <div>
-            <p class="du-hero-kicker mb-1">Governor SoE · FEMA DR / EM / FM · Editable working list</p>
+            <p class="du-hero-kicker mb-1">Governor SoE · FEMA DR / EM / FM · Ops Declaration Desk</p>
             <h1 class="mb-1"><i class="bi-megaphone me-2"></i>Governor Disaster Declarations</h1>
             <p class="du-hero-lead small text-white-50 mb-2">
-              Last three months of governor executive orders and related federal declarations.
-              Policy Desk still owns Declared / Pending holds.
+              Track governor executive orders alongside live OpenFEMA federal declarations, exposed pipeline loans,
+              and Policy Desk hold status. Policy Desk owns Declared / Pending holds.
             </p>
           </div>
           <div class="du-hero-actions d-flex flex-wrap gap-2 align-items-center" data-disaster-desk-nav data-current="governor" aria-label="Disaster desk pages"></div>
+        </div>
+
+        <div class="row g-2 du-stats-row du-stats-row--compact mt-3" aria-label="Declaration KPIs">
+          <div class="col-md-3 col-6">
+            <div class="du-stat-card" id="gdKpiCardGovernor">
+              <div class="du-stat-icon"><i class="bi-megaphone"></i></div>
+              <div>
+                <div class="stat-number" id="gdKpiGovernor">—</div>
+                <div class="stat-label">Governor orders</div>
+              </div>
+            </div>
+          </div>
+          <div class="col-md-3 col-6">
+            <div class="du-stat-card">
+              <div class="du-stat-icon"><i class="bi-shield-check"></i></div>
+              <div>
+                <div class="stat-number" id="gdKpiFederal">—</div>
+                <div class="stat-label" id="gdKpiFederalSub">Federal DR / EM / FM</div>
+              </div>
+            </div>
+          </div>
+          <div class="col-md-3 col-6">
+            <div class="du-stat-card" id="gdKpiCardLoans">
+              <button type="button" class="gd-kpi-btn d-flex align-items-center gap-2" id="gdKpiLoansBtn" title="Filter to declarations with exposed pipeline loans">
+                <div class="du-stat-icon"><i class="bi-house-door"></i></div>
+                <div>
+                  <div class="stat-number" id="gdKpiLoans">—</div>
+                  <div class="stat-label">Loans exposed</div>
+                </div>
+              </button>
+            </div>
+          </div>
+          <div class="col-md-3 col-6">
+            <div class="du-stat-card" id="gdKpiCardNeedsPolicy">
+              <button type="button" class="gd-kpi-btn d-flex align-items-center gap-2" id="gdKpiNeedsPolicyBtn" title="Filter to declarations with loans exposed and no Policy Hold">
+                <div class="du-stat-icon"><i class="bi-exclamation-triangle"></i></div>
+                <div>
+                  <div class="stat-number" id="gdKpiNeedsPolicy">—</div>
+                  <div class="stat-label">Needs policy review</div>
+                </div>
+              </button>
+            </div>
+          </div>
         </div>
       </div>
     </header>
 
     <div class="container-xxl du-main py-3">
-      <div class="alert alert-secondary small mb-3" role="note">
-        Federal DR / EM / FM rows are pulled from <strong>live OpenFEMA</strong> on the same schedule as the disaster feed
-        (daily ingest, <code>npm run refresh-disasters</code>, and <code>POST /api/disasters/refresh</code>).
-        FEMA rows are read-only except for notes. Governor executive orders are entered by staff after sign-in.
-        <strong>Loans</strong> counts pipeline loans in the declared areas, whichever assistance type applies there.
-        Changes here do not affect FEMA or Policy Desk.
+      <div id="gdPrefillBanner" class="alert alert-info d-none small mb-3" role="status"></div>
+      <div id="gdToastBanner" class="alert d-none small mb-3" role="status" aria-live="polite"></div>
+
+      <div class="alert alert-secondary small mb-3 d-flex flex-wrap justify-content-between align-items-center gap-2" role="note">
+        <span>
+          Federal DR / EM / FM rows sync from <strong>live OpenFEMA</strong> on the same schedule as the disaster feed
+          (daily ingest, <code>npm run refresh-disasters</code>, and <code>POST /api/disasters/refresh</code>).
+          FEMA rows are read-only except notes. Governor executive orders support structured county or statewide selection for loan counts.
+        </span>
+        <span class="badge text-bg-light border text-nowrap" id="gdSyncBadge">Sync: checking…</span>
       </div>
 
       <div class="card shadow-sm mb-3">
         <div class="card-body">
           <div class="row g-2 align-items-end">
-            <div class="col-md-3">
-              <label class="form-label" for="gdSince">Declared on or after</label>
-              <input type="date" class="form-control" id="gdSince" />
+            <div class="col-md-2 col-sm-6">
+              <label class="form-label small fw-semibold mb-1" for="gdSince">Declared on/after</label>
+              <input type="date" class="form-control form-control-sm" id="gdSince" />
             </div>
-            <div class="col-md-2">
-              <label class="form-label" for="gdState">State</label>
-              <input type="text" class="form-control text-uppercase" id="gdState" maxlength="2" placeholder="All" />
+            <div class="col-md-2 col-sm-6">
+              <label class="form-label small fw-semibold mb-1" for="gdState">State</label>
+              <select class="form-select form-select-sm" id="gdState">
+                <option value="">All states</option>
+              </select>
             </div>
-            <div class="col-md-3">
-              <label class="form-label" for="gdKind">Kind</label>
-              <select class="form-select" id="gdKind">
+            <div class="col-md-2 col-sm-6">
+              <label class="form-label small fw-semibold mb-1" for="gdKind">Kind</label>
+              <select class="form-select form-select-sm" id="gdKind">
                 <option value="">All kinds</option>
                 <option value="governor_order">Governor order</option>
                 <option value="federal_dr">Federal major (DR)</option>
@@ -63,14 +112,41 @@
                 <option value="federal_fm">Fire management (FM)</option>
               </select>
             </div>
-            <div class="col-md-4 d-flex flex-wrap gap-2">
-              <button type="button" class="btn btn-outline-primary" id="gdRefreshBtn"><i class="bi-arrow-clockwise"></i> Refresh</button>
-              <button type="button" class="btn btn-primary d-none" id="gdSyncBtn" title="Pull live OpenFEMA declarations"><i class="bi-cloud-download"></i> Sync OpenFEMA</button>
-              <button type="button" class="btn btn-success d-none" id="gdAddBtn"><i class="bi-plus-lg"></i> Add</button>
-              <button type="button" class="btn btn-outline-secondary d-none" id="gdSignInBtn"><i class="bi-lock"></i> Sign in to edit</button>
+            <div class="col-md-3 col-sm-6">
+              <label class="form-label small fw-semibold mb-1" for="gdSearch">Search</label>
+              <input type="search" class="form-control form-control-sm" id="gdSearch" placeholder="ID, title, county, notes…" autocomplete="off" />
+            </div>
+            <div class="col-md-3 d-flex flex-wrap gap-1 justify-content-md-end">
+              <button type="button" class="btn btn-outline-primary btn-sm" id="gdRefreshBtn"><i class="bi-arrow-clockwise"></i> Refresh</button>
+              <a class="btn btn-outline-success btn-sm" id="gdExportCsvBtn" href="/api/governor-declarations/export.csv"><i class="bi-download"></i> CSV</a>
+              <button type="button" class="btn btn-primary btn-sm d-none" id="gdSyncBtn" title="Pull live OpenFEMA declarations"><i class="bi-cloud-download"></i> Sync</button>
+              <button type="button" class="btn btn-success btn-sm d-none" id="gdAddBtn"><i class="bi-plus-lg"></i> Add</button>
+              <button type="button" class="btn btn-outline-secondary btn-sm d-none" id="gdSignInBtn"><i class="bi-lock"></i> Sign in</button>
             </div>
           </div>
-          <div class="small text-muted mt-2" id="gdStatus" role="status">Loading…</div>
+
+          <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mt-2 pt-2 border-top">
+            <div class="d-flex flex-wrap gap-3 align-items-center">
+              <div class="form-check form-switch mb-0">
+                <input class="form-check-input" type="checkbox" role="switch" id="gdLoansOnly" />
+                <label class="form-check-label small" for="gdLoansOnly">With loans only</label>
+              </div>
+              <div class="form-check form-switch mb-0">
+                <input class="form-check-input" type="checkbox" role="switch" id="gdIaOnly" />
+                <label class="form-check-label small" for="gdIaOnly">IA declared</label>
+              </div>
+              <div class="form-check form-switch mb-0">
+                <input class="form-check-input" type="checkbox" role="switch" id="gdFootprintOnly" />
+                <label class="form-check-label small" for="gdFootprintOnly">Lending footprint only</label>
+              </div>
+              <div class="form-check form-switch mb-0">
+                <input class="form-check-input" type="checkbox" role="switch" id="gdNeedsPolicy" />
+                <label class="form-check-label small" for="gdNeedsPolicy">Needs Policy Hold</label>
+              </div>
+              <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none" id="gdClearFiltersBtn">Reset filters</button>
+            </div>
+            <div class="small text-muted" id="gdStatus" role="status">Loading…</div>
+          </div>
         </div>
       </div>
 
@@ -79,20 +155,29 @@
           <table class="table table-sm table-hover align-middle mb-0" id="gdTable">
             <thead class="table-light">
               <tr>
-                <th scope="col">Declared</th>
-                <th scope="col">State</th>
+                <th scope="col" aria-sort="descending">
+                  <button type="button" class="gd-sort-btn" data-sort="declaredDate">Declared <i class="bi-caret-down-fill small" aria-hidden="true"></i></button>
+                </th>
+                <th scope="col" aria-sort="none">
+                  <button type="button" class="gd-sort-btn" data-sort="state">State <i class="bi-arrow-down-up small opacity-50" aria-hidden="true"></i></button>
+                </th>
                 <th scope="col">Kind</th>
                 <th scope="col">ID</th>
                 <th scope="col">Incident</th>
                 <th scope="col">Incident period</th>
-                <th scope="col">FEMA assistance</th>
+                <th scope="col" aria-sort="none">
+                  <button type="button" class="gd-sort-btn" data-sort="iaFilingDeadline">FEMA assistance <i class="bi-arrow-down-up small opacity-50" aria-hidden="true"></i></button>
+                </th>
                 <th scope="col">Areas</th>
-                <th scope="col" class="text-end">Loans</th>
+                <th scope="col" class="text-end" aria-sort="none">
+                  <button type="button" class="gd-sort-btn" data-sort="loanCount">Loans <i class="bi-arrow-down-up small opacity-50" aria-hidden="true"></i></button>
+                </th>
+                <th scope="col">Policy hold</th>
                 <th scope="col" class="text-end">Actions</th>
               </tr>
             </thead>
             <tbody id="gdTableBody">
-              <tr><td colspan="10" class="text-muted text-center py-4">Loading…</td></tr>
+              <tr><td colspan="11" class="text-muted text-center py-4">Loading…</td></tr>
             </tbody>
           </table>
         </div>
@@ -121,7 +206,9 @@
               </div>
               <div class="col-md-4">
                 <label class="form-label" for="gdEditState">State</label>
-                <input type="text" class="form-control text-uppercase" id="gdEditState" maxlength="2" required />
+                <select class="form-select" id="gdEditState" required>
+                  <option value="">Select state…</option>
+                </select>
               </div>
               <div class="col-md-4">
                 <label class="form-label" for="gdEditDeclared">Declared date</label>
@@ -132,6 +219,30 @@
                 <input type="text" class="form-control" id="gdEditDeclId" placeholder="EO 26-227 or DR-4955-FL" />
               </div>
               <div class="col-md-4">
+                <label class="form-label" for="gdEditIncidentType">Incident type</label>
+                <select class="form-select" id="gdEditIncidentType">
+                  <option value="">Unspecified</option>
+                  <option value="Hurricane">Hurricane</option>
+                  <option value="Tropical Storm">Tropical Storm</option>
+                  <option value="Wildfire">Wildfire</option>
+                  <option value="Flood">Flood</option>
+                  <option value="Tornado">Tornado</option>
+                  <option value="Severe Storm">Severe Storm</option>
+                  <option value="Winter Storm">Winter Storm</option>
+                  <option value="Earthquake">Earthquake</option>
+                  <option value="Other">Other</option>
+                </select>
+              </div>
+              <div class="col-md-4">
+                <label class="form-label" for="gdEditStatus">Status</label>
+                <select class="form-select" id="gdEditStatus">
+                  <option value="active">Active</option>
+                  <option value="escalated">Escalated to FEMA</option>
+                  <option value="expired">Expired</option>
+                  <option value="rescinded">Rescinded</option>
+                </select>
+              </div>
+              <div class="col-md-4">
                 <label class="form-label" for="gdEditBegin">Incident begin</label>
                 <input type="date" class="form-control" id="gdEditBegin" />
               </div>
@@ -139,17 +250,43 @@
                 <label class="form-label" for="gdEditEnd">Incident end</label>
                 <input type="date" class="form-control" id="gdEditEnd" />
               </div>
+              <div class="col-md-4">
+                <label class="form-label" for="gdEditExpiration">Order expiration</label>
+                <input type="date" class="form-control" id="gdEditExpiration" />
+              </div>
               <div class="col-12">
                 <label class="form-label" for="gdEditTitle">Incident title</label>
                 <input type="text" class="form-control" id="gdEditTitle" required />
               </div>
-              <div class="col-12">
-                <label class="form-label" for="gdEditAreas">Area summary</label>
-                <textarea class="form-control" id="gdEditAreas" rows="2"></textarea>
+              <div class="col-md-6">
+                <label class="form-label" for="gdEditRelatedDecl">Related FEMA declaration ID</label>
+                <input type="text" class="form-control" id="gdEditRelatedDecl" placeholder="Optional, e.g. DR-4955-FL" />
               </div>
-              <div class="col-12">
+              <div class="col-md-6">
                 <label class="form-label" for="gdEditSource">Source URL</label>
                 <input type="url" class="form-control" id="gdEditSource" placeholder="https://" />
+              </div>
+
+              <div class="col-12" id="gdEditAreasSection">
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-1">
+                  <label class="form-label mb-0 fw-semibold">Affected areas <span class="text-muted fw-normal">(unlocks loan counts)</span></label>
+                  <div class="form-check form-switch mb-0">
+                    <input class="form-check-input" type="checkbox" role="switch" id="gdEditStatewide" />
+                    <label class="form-check-label small" for="gdEditStatewide">Statewide order</label>
+                  </div>
+                </div>
+                <div id="gdEditCountyWrap">
+                  <input type="search" class="form-control form-control-sm mb-2" id="gdEditCountySearch" placeholder="Search counties for selected state…" autocomplete="off" />
+                  <div class="gd-county-picker" id="gdEditCountyList">
+                    <span class="small text-muted">Select a state above to pick counties.</span>
+                  </div>
+                  <div class="gd-county-chips mt-2" id="gdEditSelectedChips"></div>
+                </div>
+              </div>
+
+              <div class="col-12">
+                <label class="form-label" for="gdEditAreas">Area summary <span class="text-muted fw-normal">(auto-filled from selected areas if blank)</span></label>
+                <textarea class="form-control" id="gdEditAreas" rows="2"></textarea>
               </div>
               <div class="col-12">
                 <label class="form-label" for="gdEditNotes">Notes</label>
@@ -163,6 +300,24 @@
             <button type="submit" class="btn btn-primary" id="gdSaveBtn">Save</button>
           </div>
         </form>
+      </div>
+    </div>
+
+    <div class="modal fade" id="gdDeleteModal" tabindex="-1" aria-labelledby="gdDeleteModalLabel" aria-hidden="true">
+      <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+          <div class="modal-header">
+            <h2 class="modal-title fs-5" id="gdDeleteModalLabel">Delete declaration</h2>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+          </div>
+          <div class="modal-body">
+            <p class="mb-0">Remove declaration <strong id="gdDeleteLabel"></strong> from the working list? This cannot be undone.</p>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+            <button type="button" class="btn btn-danger" id="gdConfirmDeleteBtn">Delete</button>
+          </div>
+        </div>
       </div>
     </div>
 

@@ -2,6 +2,9 @@
  * Development work by David Lane
  */
 import disasterImpactGraphService from '../services/disaster-impact-graph.service.js';
+import { safeErrorDetails } from '../lib/disaster-http.js';
+
+let graphRefreshInProgress = false;
 
 function parseDepth(rawDepth) {
   const parsed = parseInt(rawDepth, 10);
@@ -34,7 +37,7 @@ export async function getImpactGraph(req, res) {
     return res.status(500).json({
       success: false,
       error: 'Failed to fetch impact graph',
-      details: error.message
+      details: safeErrorDetails(error)
     });
   }
 }
@@ -53,7 +56,7 @@ export async function getLoansByCounty(req, res) {
     return res.status(500).json({
       success: false,
       error: 'Failed to find impacted loans for county',
-      details: error.message
+      details: safeErrorDetails(error)
     });
   }
 }
@@ -72,7 +75,7 @@ export async function getLoansByDisaster(req, res) {
     return res.status(500).json({
       success: false,
       error: 'Failed to find impacted loans for disaster',
-      details: error.message
+      details: safeErrorDetails(error)
     });
   }
 }
@@ -92,7 +95,7 @@ export async function getDisasterEgoGraph(req, res) {
     return res.status(500).json({
       success: false,
       error: 'Failed to fetch disaster ego graph',
-      details: error.message
+      details: safeErrorDetails(error)
     });
   }
 }
@@ -111,13 +114,21 @@ export async function getImpactSummary(req, res) {
     return res.status(500).json({
       success: false,
       error: 'Failed to build impact summary',
-      details: error.message
+      details: safeErrorDetails(error)
     });
   }
 }
 
 /** Force-reseed graph_nodes / graph_edges from current disasters + loans (not live /near). */
 export async function refreshImpactGraph(req, res) {
+  if (graphRefreshInProgress) {
+    return res.status(409).json({
+      success: false,
+      code: 'GRAPH_REFRESH_IN_PROGRESS',
+      error: 'An impact graph refresh is already running.',
+    });
+  }
+  graphRefreshInProgress = true;
   try {
     const payload = await disasterImpactGraphService.refreshDisasterImpactGraphFromCurrentData();
     return res.json({
@@ -130,8 +141,10 @@ export async function refreshImpactGraph(req, res) {
     return res.status(500).json({
       success: false,
       error: 'Failed to refresh impact graph',
-      details: error.message
+      details: safeErrorDetails(error)
     });
+  } finally {
+    graphRefreshInProgress = false;
   }
 }
 

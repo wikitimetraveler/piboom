@@ -258,6 +258,26 @@
     return `/finance/disaster-policy/?${params.toString()}`;
   }
 
+  function governorEoLogUrlForState(g, prediction) {
+    const storm = prediction?.storm || {};
+    const name = storm.name || prediction?.advisory?.label || 'Hurricane event';
+    const params = new URLSearchParams({
+      add: '1',
+      state: g.state_abbr || '',
+      title: name,
+      incidentType: 'Hurricane',
+    });
+    return `/finance/disasters-governor-declarations.html?${params.toString()}`;
+  }
+
+  function escapeHtmlHt(s) {
+    return String(s ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
   function renderGovernorPanel(prediction) {
     const panel = $('htGovernorPanel');
     const rows = prediction.governorAnnouncementsByState || [];
@@ -266,6 +286,7 @@
         '<p class="text-muted small mb-0">No governor SoE windows for this advisory.</p>';
       return;
     }
+    const eoByState = state.governorOrdersByState || {};
     const sorted = [...rows].sort((a, b) =>
       String(b.typicalSoe || b.earliestSoeStart || '').localeCompare(
         String(a.typicalSoe || a.earliestSoeStart || '')
@@ -273,25 +294,35 @@
     );
     panel.innerHTML =
       sorted
-        .map(
-          (g) => `
+        .map((g) => {
+          const logged = eoByState[String(g.state_abbr || '').toUpperCase()];
+          const loggedBadge = logged
+            ? `<div class="mt-1"><a class="badge text-bg-success text-decoration-none" href="/finance/disasters-governor-declarations.html?state=${encodeURIComponent(g.state_abbr)}&kind=governor_order"><i class="bi-check-circle me-1"></i>EO logged: ${escapeHtmlHt(logged.declarationId || logged.declaredDate)}</a></div>`
+            : '';
+          return `
       <div class="ht-gov-card mb-2">
         <div class="d-flex justify-content-between align-items-start">
-          <div class="ht-state">${g.state_abbr}</div>
+          <div class="ht-state">${escapeHtmlHt(g.state_abbr)}</div>
           <span class="badge ${g.coastalPrimary ? 'bg-info' : 'bg-secondary'}">${g.coastalPrimary ? 'Coastal' : 'Inland / cascade'}</span>
         </div>
         <div class="small mt-1"><strong>Governor SoE window</strong> <span class="text-muted">(estimate)</span></div>
         <div class="small">${fmtWindow(g.earliestSoeStart, g.latestSoeEnd)}</div>
         <div class="small text-muted">Typical: ${fmtDate(g.typicalSoe)}</div>
-        <div class="ht-soe-note mt-1">${g.note || 'SoE timing varies by state.'}</div>
+        <div class="ht-soe-note mt-1">${escapeHtmlHt(g.note || 'SoE timing varies by state.')}</div>
         <div class="small mt-1 text-muted">${g.counties.length} counties in path</div>
-        <a class="btn btn-sm btn-outline-primary mt-2" href="${policyDeskUrlForState(g, prediction)}">
-          <i class="bi-clipboard2-check"></i> Start pending hold for ${g.state_abbr}
-        </a>
-      </div>`
-        )
+        ${loggedBadge}
+        <div class="d-flex flex-wrap gap-1 mt-2">
+          <a class="btn btn-sm btn-outline-primary" href="${policyDeskUrlForState(g, prediction)}">
+            <i class="bi-clipboard2-check"></i> Pending hold (${escapeHtmlHt(g.state_abbr)})
+          </a>
+          <a class="btn btn-sm btn-outline-warning" href="${governorEoLogUrlForState(g, prediction)}">
+            <i class="bi-megaphone"></i> Log EO
+          </a>
+        </div>
+      </div>`;
+        })
         .join('') +
-      '<p class="small text-muted mt-2 mb-0">Estimates only — early-warning research, not a record of what a governor has declared.</p>';
+      '<p class="small text-muted mt-2 mb-0">Estimates only — early-warning research. Logged EO badges come from Governor Declarations.</p>';
   }
 
   function renderCountyTable(prediction) {
@@ -483,9 +514,28 @@
     }
   }
 
+  async function loadLoggedGovernorOrders() {
+    try {
+      const res = await fetchJson('/api/governor-declarations?kind=governor_order');
+      const byState = {};
+      for (const row of res.declarations || []) {
+        const st = String(row.state || '').toUpperCase();
+        if (st && row.status !== 'expired' && row.status !== 'rescinded' && !byState[st]) {
+          byState[st] = row;
+        }
+      }
+      state.governorOrdersByState = byState;
+    } catch {
+      state.governorOrdersByState = {};
+    }
+  }
+
   async function boot() {
     initMap();
-    const activeRes = await fetchJson('/api/disasters/hurricanes/active?mode=auto');
+    const [activeRes] = await Promise.all([
+      fetchJson('/api/disasters/hurricanes/active?mode=auto'),
+      loadLoggedGovernorOrders(),
+    ]);
     state.active = activeRes.data;
     if (activeRes.data.disclaimer) $('htDisclaimer').textContent = activeRes.data.disclaimer;
     populateStormSelect(activeRes.data);

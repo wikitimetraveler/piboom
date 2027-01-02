@@ -38,6 +38,7 @@ import {
   getWarCampaignsData,
   getWarParticipantsData,
   getOccupationsData,
+  getLaneMigrationData,
   getDirectAncestorStoryData,
   getDirectDescendantStoryData,
   getGenealogyGoogleApiKey,
@@ -97,6 +98,7 @@ router.get('/lane-book-sayings', getLaneBookSayingsData);
 router.get('/wars', getWarCampaignsData);
 router.get('/wars/:warSlug/participants', getWarParticipantsData);
 router.get('/occupations', getOccupationsData);
+router.get('/migration', getLaneMigrationData);
 router.get('/direct-line-story', getDirectAncestorStoryData);
 router.get('/direct-descendant-story', getDirectDescendantStoryData);
 router.get('/google-api-key', getGenealogyGoogleApiKey);

@@ -588,7 +588,11 @@ function openDuDashboardSection(targetId, stepNum, options) {
   }
 
   if (shouldScroll && targetId === 'duBottomDock') {
-    document.getElementById('duBottomDock')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    const dock = document.getElementById('duBottomDock');
+    if (dock) {
+      dock.classList.remove('d-none');
+      dock.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
   }
 
   if (shouldScroll && targetId === 'duGeoStage') {
@@ -1865,7 +1869,27 @@ $(function init() {
   initDuWorkflowPills();
   initDuLoanPillsMenu();
 
-  const showcaseParam = new URLSearchParams(window.location.search).get('showcase');
+  const urlParams = new URLSearchParams(window.location.search);
+  const showcaseParam = urlParams.get('showcase');
+  const demoMode = urlParams.get('demo') === '1' || showcaseParam === '1' || showcaseParam === 'demo';
+  const setDemoResourcesVisible = (visible) => {
+    document.getElementById('duShowcaseOverview')?.classList.toggle('d-none', !visible);
+    document.getElementById('duBottomDock')?.classList.toggle('d-none', !visible);
+    const toggleBtn = document.getElementById('duToggleDemoResourcesBtn');
+    if (toggleBtn) {
+      toggleBtn.setAttribute('aria-pressed', visible ? 'true' : 'false');
+      toggleBtn.innerHTML = visible
+        ? '<i class="bi bi-sliders me-1"></i> Hide demo &amp; resources'
+        : '<i class="bi bi-sliders me-1"></i> Demo &amp; resources';
+    }
+  };
+  if (demoMode) setDemoResourcesVisible(true);
+  document.getElementById('duToggleDemoResourcesBtn')?.addEventListener('click', () => {
+    const overview = document.getElementById('duShowcaseOverview');
+    const currentlyHidden = overview ? overview.classList.contains('d-none') : true;
+    setDemoResourcesVisible(currentlyHidden);
+  });
+
   if (
     (showcaseParam === '1' || showcaseParam === 'demo') &&
     window.DuSpreadsheetAnalyzer?.runFullShowcaseDemo

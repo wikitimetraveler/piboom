@@ -22,6 +22,8 @@
     { href: '/family/lane-war-history.html', label: 'War' },
     { href: '/family/lane-memorial-wall.html', label: 'Memorial' },
     { href: '/family/lane-occupations.html', label: 'Work' },
+    { href: '/family/migration/', label: 'Migration' },
+    { href: '/family/constellation/', label: '3D Galaxy' },
     { href: '/family/lane-pdf-gallery.html', label: 'Plates' },
     { href: '/family/lane-relationships.html', label: 'Relationships' },
     { href: '/family/lane-path.html', label: 'Path' },

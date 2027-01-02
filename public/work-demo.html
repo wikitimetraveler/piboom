@@ -1,0 +1,154 @@
+<!doctype html>
+<!-- Development work by David Lane -->
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<meta name="robots" content="noindex"/>
+<title>2026 work-peer demo cue sheet — David Lane</title>
+<meta name="description" content="Presenter cue sheet for a 12-minute 2026 mortgage year-in-review demo for work peers."/>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css"/>
+<link rel="stylesheet" href="/shared/design-tokens.css"/>
+<link rel="stylesheet" href="/shared/css/portfolio-shell.css"/>
+<link rel="stylesheet" href="/shared/css/work-demo.css"/>
+<script src="/shared/site-portfolio.js"></script>
+</head>
+<body class="portfolio-page work-demo-page" data-portfolio-page="work-demo">
+
+<header class="portfolio-header">
+  <a class="portfolio-brand" href="/work.html">
+    <span class="portfolio-brand__name">David Lane</span>
+    <span class="portfolio-brand__sub">Lane AI Labs</span>
+  </a>
+  <nav class="portfolio-nav" id="portfolioNav" aria-label="Primary"></nav>
+  <div class="portfolio-header__actions">
+    <button type="button" class="portfolio-theme-btn" id="portfolioThemeToggle" aria-label="Toggle theme">AUTO</button>
+  </div>
+</header>
+
+<main class="portfolio-main">
+  <section class="work-demo-hero">
+    <p class="portfolio-kicker">Presenter cue sheet</p>
+    <h1 class="portfolio-section__title">2026 year-in-review · work peers</h1>
+    <p class="portfolio-section__lead">About 12 minutes. One sentence of why, then click. Mortgage craft first. No login and no live Encompass. No borrower data.</p>
+    <p class="work-demo-hero__meta">
+      <span>Host <strong>localhost:3000</strong> or <strong>devconnectlabs.com</strong></span>
+      <span>Keep this sheet on a second screen</span>
+      <span>Open links in a new tab</span>
+    </p>
+    <div class="work-demo-actions">
+      <a class="work-demo-btn work-demo-btn--primary" href="/work.html" target="_blank" rel="noopener">Start at Work</a>
+      <a class="work-demo-btn" href="/open/" target="_blank" rel="noopener">Open Lender Suite</a>
+      <button type="button" class="work-demo-btn" onclick="window.print()">Print one page</button>
+    </div>
+  </section>
+
+  <ol class="work-demo-beats">
+    <li class="work-demo-beat">
+      <div class="work-demo-beat__time">0:00</div>
+      <div>
+        <h2>Work portfolio</h2>
+        <p>This year’s mortgage work, live demos, no borrower data.</p>
+        <p class="work-demo-beat__click">Open <a href="/work.html" target="_blank" rel="noopener">/work.html</a>. Do not explain the stack.</p>
+      </div>
+      <a class="work-demo-btn work-demo-beat__open" href="/work.html" target="_blank" rel="noopener">Open</a>
+    </li>
+    <li class="work-demo-beat">
+      <div class="work-demo-beat__time">0:40</div>
+      <div>
+        <h2>Open Lender Suite</h2>
+        <p>Six public mortgage tools. These need no login.</p>
+        <p class="work-demo-beat__click">Let the globe spin. Point at the six cards. <a href="/open/" target="_blank" rel="noopener">/open/</a></p>
+      </div>
+      <a class="work-demo-btn work-demo-beat__open" href="/open/" target="_blank" rel="noopener">Open</a>
+    </li>
+    <li class="work-demo-beat">
+      <div class="work-demo-beat__time">1:30</div>
+      <div>
+        <h2>Unified Disasters</h2>
+        <p>County hazard desk. Nearby context is ops triage.</p>
+        <p class="work-demo-beat__click">Pick a state, then a county. Show one map layer and stop. <a href="/finance/disasters-unified.html" target="_blank" rel="noopener">/finance/disasters-unified.html</a></p>
+      </div>
+      <a class="work-demo-btn work-demo-beat__open" href="/finance/disasters-unified.html" target="_blank" rel="noopener">Open</a>
+    </li>
+    <li class="work-demo-beat">
+      <div class="work-demo-beat__time">3:20</div>
+      <div>
+        <h2>Hurricane replay</h2>
+        <p>Cone, track, county impact. Simulation mode, so no live storm is required.</p>
+        <p class="work-demo-beat__click">In the storm picker, choose a <strong>Replay / Demo</strong> storm such as Hurricane Milton. Pan the cone. <a href="/finance/disasters-hurricanes.html" target="_blank" rel="noopener">/finance/disasters-hurricanes.html</a></p>
+      </div>
+      <a class="work-demo-btn work-demo-beat__open" href="/finance/disasters-hurricanes.html" target="_blank" rel="noopener">Open</a>
+    </li>
+    <li class="work-demo-beat">
+      <div class="work-demo-beat__time">5:00</div>
+      <div>
+        <h2>GSE analyzer</h2>
+        <p>Agency fit on a clean scenario. Decision support only.</p>
+        <p class="work-demo-beat__click">Defaults are filled. Change income from 85000 to 90000, or loan amount from 725000. Watch AMI % and LTV update. Skip chat unless it is already warm. <a href="/gse-analyzer.html" target="_blank" rel="noopener">/gse-analyzer.html</a></p>
+      </div>
+      <a class="work-demo-btn work-demo-beat__open" href="/gse-analyzer.html" target="_blank" rel="noopener">Open</a>
+    </li>
+    <li class="work-demo-beat">
+      <div class="work-demo-beat__time">6:40</div>
+      <div>
+        <h2>Loan flight sim</h2>
+        <p>Synthetic loan from application to funding. Shared calculation engine.</p>
+        <p class="work-demo-beat__click">Show the instruments, answer one question, stop. <a href="/finance/loan-flight-sim.html?seed=7" target="_blank" rel="noopener">/finance/loan-flight-sim.html?seed=7</a></p>
+      </div>
+      <a class="work-demo-btn work-demo-beat__open" href="/finance/loan-flight-sim.html?seed=7" target="_blank" rel="noopener">Open</a>
+    </li>
+    <li class="work-demo-beat">
+      <div class="work-demo-beat__time">8:40</div>
+      <div>
+        <h2>Encompass Expert</h2>
+        <p>Retrieval-only ICE and Developer Connect answers. Live Hub stays off the table.</p>
+        <p class="work-demo-beat__click">Ask the prepared question, or tap <strong>OAuth &amp; token exchange</strong>. If the model is slow, show knowledge search and move on. Uncheck Auto-speak if the room should stay quiet. <a href="/finance/encompass-assistant.html" target="_blank" rel="noopener">/finance/encompass-assistant.html</a></p>
+        <div class="work-demo-question">
+          <code id="workDemoQuestion">How does Developer Connect OAuth work for a Pipeline query?</code>
+          <button type="button" class="work-demo-btn" id="workDemoCopyQuestion">Copy question</button>
+          <span class="work-demo-copy-status" id="workDemoCopyStatus" aria-live="polite"></span>
+        </div>
+      </div>
+      <a class="work-demo-btn work-demo-beat__open" href="/finance/encompass-assistant.html" target="_blank" rel="noopener">Open</a>
+    </li>
+    <li class="work-demo-beat">
+      <div class="work-demo-beat__time">10:20</div>
+      <div>
+        <h2>Closer</h2>
+        <p>Stay on mortgage craft, or take 20 seconds of Jordan if the room wants a lighter last shot.</p>
+        <p class="work-demo-beat__click">Play the Unit Tests reel, or open <a href="/jordan/?lang=ar" target="_blank" rel="noopener">/jordan/?lang=ar</a>.</p>
+      </div>
+      <a class="work-demo-btn work-demo-beat__open" href="/finance/assets/video/unit-tests-reel.mp4" target="_blank" rel="noopener">Open reel</a>
+    </li>
+  </ol>
+
+  <section class="work-demo-section">
+    <h2>If something fails</h2>
+    <ul class="work-demo-backups">
+      <li>Hurricane live feed empty: stay on Replay / Demo.</li>
+      <li>Unified Disasters map blank: <a href="/finance/assets/video/unified-disasters-reel.mp4" target="_blank" rel="noopener">unified-disasters-reel.mp4</a></li>
+      <li>Maps or WebGPU blank: <a href="/finance/assets/video/mortgage-tools-reel.mp4" target="_blank" rel="noopener">mortgage-tools-reel.mp4</a></li>
+      <li>Unit Tests live page needs login: <a href="/finance/assets/video/unit-tests-reel.mp4" target="_blank" rel="noopener">unit-tests-reel.mp4</a></li>
+      <li>Encompass Expert slow: show knowledge search. Do not wait.</li>
+    </ul>
+  </section>
+
+  <section class="work-demo-section">
+    <h2>Timing cuts</h2>
+    <ul class="work-demo-notes">
+      <li>Running long: drop Unified Disasters and stay on hurricane replay.</li>
+      <li>Running short: drop the closer.</li>
+      <li>Do not log into Encompass unless a peer asks to see Hub.</li>
+    </ul>
+  </section>
+</main>
+
+<footer class="portfolio-footer">
+  David Lane · <span data-platform-name>Lane AI Labs</span> · presenter sheet
+</footer>
+
+<script src="/shared/js/portfolio-shell.js"></script>
+<script src="/shared/js/work-demo.js?v=2"></script>
+</body>
+</html>

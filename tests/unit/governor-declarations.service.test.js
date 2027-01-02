@@ -9,6 +9,7 @@ import {
   getGovernorDeclaration,
   syncGovernorDeclarationsFromOpenFema,
   aggregateOpenFemaDeclarations,
+  buildGovernorDeclarationsCsv,
   resetGovernorDeclarationsMemoryForTests,
   threeMonthsAgoIso,
 } from '../../services/governor-declarations.service.js';
@@ -263,5 +264,106 @@ describe('governor-declarations.service', () => {
   test('default since filter uses threeMonthsAgoIso', async () => {
     const since = threeMonthsAgoIso(new Date('2026-11-22T12:00:00Z'));
     expect(since).toBe('2026-08-22');
+  });
+
+  test('rejects incidentEndDate before incidentBeginDate on create and update', async () => {
+    await expect(
+      createGovernorDeclaration(order({ incidentBeginDate: '2026-11-20', incidentEndDate: '2026-11-10' }))
+    ).rejects.toMatchObject({ code: 'END_BEFORE_BEGIN' });
+
+    const created = await createGovernorDeclaration(order({ incidentBeginDate: '2026-11-10', incidentEndDate: '2026-11-15' }));
+    await expect(
+      updateGovernorDeclaration(created.id, { incidentEndDate: '2026-11-05' })
+    ).rejects.toMatchObject({ code: 'END_BEFORE_BEGIN' });
+  });
+
+  test('accepts structured areas on manual governor orders and derives summary', async () => {
+    const created = await createGovernorDeclaration(
+      order({
+        incidentType: 'Hurricane',
+        status: 'escalated',
+        relatedDeclarationId: 'DR-4955-FL',
+        areas: [
+          { name: 'Bay', countyFips: '12005', statewide: false, ia: false, pa: false },
+          { name: 'Escambia', countyFips: '12033', statewide: false, ia: false, pa: false },
+        ],
+      })
+    );
+    expect(created.areas).toHaveLength(2);
+    expect(created.areaSummary).toBe('Bay, Escambia');
+    expect(created.incidentType).toBe('Hurricane');
+    expect(created.status).toBe('escalated');
+    expect(created.relatedDeclarationId).toBe('DR-4955-FL');
+
+    await expect(
+      createGovernorDeclaration(order({ declarationId: 'EO-BAD-AREA', areas: [{ name: 'Bad', countyFips: '123' }] }))
+    ).rejects.toMatchObject({ code: 'AREA_INVALID' });
+  });
+
+  test('syncGovernorDeclarationsFromOpenFema paginates with $skip and protects against empty response wipe', async () => {
+    const calls = [];
+    const pagedFetch = async (url) => {
+      calls.push(url);
+      if (url.includes('$skip=0')) {
+        return {
+          ok: true,
+          json: async () => ({
+            DisasterDeclarationsSummaries: [
+              county('Bay (County)', '005', { femaDeclarationString: 'DR-5001-FL', disasterNumber: 5001 }),
+              county('Escambia (County)', '033', { femaDeclarationString: 'DR-5001-FL', disasterNumber: 5001 }),
+            ],
+          }),
+        };
+      }
+      return {
+        ok: true,
+        json: async () => ({
+          DisasterDeclarationsSummaries: [
+            county('Lee (County)', '071', { femaDeclarationString: 'DR-5002-FL', disasterNumber: 5002 }),
+          ],
+        }),
+      };
+    };
+
+    const res = await syncGovernorDeclarationsFromOpenFema({
+      since: '2026-08-22',
+      pageSize: 2,
+      maxPages: 3,
+      fetchImpl: pagedFetch,
+    });
+    expect(calls).toHaveLength(2);
+    expect(calls[1]).toContain('$skip=2');
+    expect(res.complete).toBe(true);
+    expect(res.pages).toBe(2);
+    expect(res.unique).toBe(2);
+
+    // Empty upstream glitch must NOT wipe existing synced rows
+    const emptyRes = await syncGovernorDeclarationsFromOpenFema({
+      since: '2026-08-22',
+      fetchImpl: async () => ({ ok: true, json: async () => ({ DisasterDeclarationsSummaries: [] }) }),
+    });
+    expect(emptyRes.removed).toBe(0);
+    expect(await listGovernorDeclarations({ since: '2026-08-22' })).toHaveLength(2);
+  });
+
+  test('buildGovernorDeclarationsCsv quotes commas and neutralizes formula injection', () => {
+    const csv = buildGovernorDeclarationsCsv([
+      {
+        declaredDate: '2026-11-20',
+        state: 'FL',
+        kind: 'governor_order',
+        status: 'active',
+        declarationId: 'EO-1',
+        incidentType: 'Flood',
+        incidentTitle: '=CMD("bad"), North',
+        notes: '+sum(1,2)',
+        loanCount: 4,
+        assistance: null,
+        policyHold: { kind: 'pending', status: 'active' },
+      },
+    ]);
+    expect(csv).toContain(`"'=CMD(""bad""), North"`);
+    expect(csv).toContain(`"'+sum(1,2)"`);
+    expect(csv).toContain('pending:active');
   });
 });

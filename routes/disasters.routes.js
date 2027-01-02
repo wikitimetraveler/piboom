@@ -4,29 +4,32 @@
 import express from 'express';
 import * as disastersController from '../controllers/disasters.controller.js';
 import { requireDisasterRefreshAccess } from '../lib/disaster-refresh-auth.js';
+import { disasterRateLimiters } from '../lib/disaster-rate-limit.js';
 
 const router = express.Router();
 
 // List disasters
-router.get('/', disastersController.listDisasters);
+router.get('/', disasterRateLimiters.read, disastersController.listDisasters);
 
-// Manual refresh (async)
-router.post('/refresh', requireDisasterRefreshAccess, disastersController.refreshDisasters);
+// Manual refresh (supports ?async=1 background job + status polling)
+router.post('/refresh', requireDisasterRefreshAccess, disasterRateLimiters.refresh, disastersController.refreshDisasters);
+router.get('/refresh/status', disasterRateLimiters.read, disastersController.getRefreshStatus);
+router.get('/refresh/status/:jobId', disasterRateLimiters.read, disastersController.getRefreshStatus);
 
 // Manual camera feed refresh (for review purposes)
-router.post('/refresh-cameras', requireDisasterRefreshAccess, disastersController.refreshCameras);
+router.post('/refresh-cameras', requireDisasterRefreshAccess, disasterRateLimiters.refresh, disastersController.refreshCameras);
 
 // Forward geocode for hazard webcam address search fallback
-router.get('/geocode-address', disastersController.geocodeAddress);
+router.get('/geocode-address', disasterRateLimiters.geocode, disastersController.geocodeAddress);
 
 // Nearby disasters, webcams, and loans (PostGIS when available)
-router.get('/near', disastersController.listNear);
+router.get('/near', disasterRateLimiters.read, disastersController.listNear);
 
 // List camera records (fixed hazard webcams)
-router.get('/cameras/stats', disastersController.cameraStats);
-router.get('/cameras/county-summary', disastersController.cameraCountySummaryByState);
-router.get('/cameras/:id/snapshot', disastersController.cameraSnapshot);
-router.get('/cameras', disastersController.listCameras);
+router.get('/cameras/stats', disasterRateLimiters.read, disastersController.cameraStats);
+router.get('/cameras/county-summary', disasterRateLimiters.read, disastersController.cameraCountySummaryByState);
+router.get('/cameras/:id/snapshot', disasterRateLimiters.heavy, disastersController.cameraSnapshot);
+router.get('/cameras', disasterRateLimiters.read, disastersController.listCameras);
 
 // Live daily briefing (no DB required)
 router.get('/daily-briefing', disastersController.dailyBriefing);
@@ -35,19 +38,19 @@ router.get('/daily-briefing', disastersController.dailyBriefing);
 router.get('/web-crawl', disastersController.webCrawl);
 
 // Stats
-router.get('/stats', disastersController.statsDisasters);
-router.get('/county-summary', disastersController.countySummaryByState);
+router.get('/stats', disasterRateLimiters.read, disastersController.statsDisasters);
+router.get('/county-summary', disasterRateLimiters.read, disastersController.countySummaryByState);
 
 // CSV Export
-router.get('/export.csv', disastersController.exportCsv);
+router.get('/export.csv', disasterRateLimiters.heavy, disastersController.exportCsv);
 
 // Spreadsheet property portfolio risk analysis
-router.post('/analyze-spreadsheet', disastersController.analyzeSpreadsheet);
+router.post('/analyze-spreadsheet', disasterRateLimiters.heavy, disastersController.analyzeSpreadsheet);
 
 // Hurricane Tracker — live/replay storms, county impact, Governor SoE (state-specific) + FEMA EM/DR
-router.get('/hurricanes/active', disastersController.listHurricanesActive);
-router.get('/hurricanes/predict', disastersController.predictHurricanes);
-router.post('/hurricanes/analyze-spreadsheet', disastersController.analyzeHurricaneSpreadsheetHandler);
+router.get('/hurricanes/active', disasterRateLimiters.read, disastersController.listHurricanesActive);
+router.get('/hurricanes/predict', disasterRateLimiters.read, disastersController.predictHurricanes);
+router.post('/hurricanes/analyze-spreadsheet', disasterRateLimiters.heavy, disastersController.analyzeHurricaneSpreadsheetHandler);
 
 export default router;
 

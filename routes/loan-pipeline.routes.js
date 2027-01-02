@@ -4,6 +4,7 @@
 import express from 'express';
 import * as loanPipelineController from '../controllers/loan-pipeline.controller.js';
 import * as loanPipelineAIController from '../controllers/loan-pipeline-ai.controller.js';
+import { disasterRateLimiters } from '../lib/disaster-rate-limit.js';
 
 const router = express.Router();
 
@@ -66,11 +67,11 @@ router.post('/regeocode-loans', loanPipelineController.regeocodeLoans);
 // Cleanup test loans
 router.delete('/cleanup', loanPipelineController.cleanupTestLoans);
 
-// AI Chat and Insights
-router.post('/ai/chat', loanPipelineAIController.chatWithAI);
-router.post('/ai/chat-disaster-expert', loanPipelineAIController.chatWithDisasterExpert);
-router.post('/ai/insights', loanPipelineAIController.generateInsights);
-router.post('/ai/analyze', loanPipelineAIController.analyzeDashboardData);
-router.get('/ai/history', loanPipelineAIController.getConversationHistory);
+// AI Chat and Insights (rate-limited to protect paid API quotas)
+router.post('/ai/chat', disasterRateLimiters.paidAi, loanPipelineAIController.chatWithAI);
+router.post('/ai/chat-disaster-expert', disasterRateLimiters.paidAi, loanPipelineAIController.chatWithDisasterExpert);
+router.post('/ai/insights', disasterRateLimiters.paidAi, loanPipelineAIController.generateInsights);
+router.post('/ai/analyze', disasterRateLimiters.paidAi, loanPipelineAIController.analyzeDashboardData);
+router.get('/ai/history', disasterRateLimiters.read, loanPipelineAIController.getConversationHistory);
 
 export default router;

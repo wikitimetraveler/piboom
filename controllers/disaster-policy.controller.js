@@ -16,6 +16,7 @@ import {
   previewImpactedLoans,
   listFemaCountiesByDisasterNumber,
 } from '../services/disaster-policy.service.js';
+import { safeErrorDetails } from '../lib/disaster-http.js';
 
 function statusFor(code) {
   if (
@@ -84,7 +85,8 @@ export async function listEvents(req, res) {
     });
     return res.json({ success: true, events, count: events.length });
   } catch (err) {
-    return res.status(500).json({ success: false, error: err.message || 'List failed' });
+    console.error('disaster-policy listEvents:', err.message);
+    return res.status(500).json({ success: false, error: 'List failed', details: safeErrorDetails(err) });
   }
 }
 
@@ -94,7 +96,8 @@ export async function getEvent(req, res) {
     if (!event) return res.status(404).json({ success: false, error: 'Not found' });
     return res.json({ success: true, event });
   } catch (err) {
-    return res.status(500).json({ success: false, error: err.message || 'Get failed' });
+    console.error('disaster-policy getEvent:', err.message);
+    return res.status(500).json({ success: false, error: 'Get failed', details: safeErrorDetails(err) });
   }
 }
 
@@ -119,7 +122,8 @@ export async function deleteEvent(req, res) {
     if (!result) return res.status(404).json({ success: false, error: 'Not found' });
     return res.json({ success: true, ...result });
   } catch (err) {
-    return res.status(500).json({ success: false, error: err.message || 'Delete failed' });
+    console.error('disaster-policy deleteEvent:', err.message);
+    return res.status(500).json({ success: false, error: 'Delete failed', details: safeErrorDetails(err) });
   }
 }
 
@@ -189,7 +193,8 @@ export async function impactedLoans(req, res) {
     if (!result.event) return res.status(404).json({ success: false, error: 'Not found' });
     return res.json({ success: true, ...result });
   } catch (err) {
-    return res.status(500).json({ success: false, error: err.message || 'Impact query failed' });
+    console.error('disaster-policy impactedLoans:', err.message);
+    return res.status(500).json({ success: false, error: 'Impact query failed', details: safeErrorDetails(err) });
   }
 }
 
@@ -212,6 +217,7 @@ export async function femaCounties(req, res) {
     const result = await listFemaCountiesByDisasterNumber(req.params.disasterNumber);
     return res.json({ success: true, ...result });
   } catch (err) {
-    return res.status(500).json({ success: false, error: err.message || 'FEMA counties query failed' });
+    console.error('disaster-policy femaCounties:', err.message);
+    return res.status(500).json({ success: false, error: 'FEMA counties query failed', details: safeErrorDetails(err) });
   }
 }

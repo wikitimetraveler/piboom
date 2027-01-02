@@ -51,6 +51,7 @@ import {
   upsertGenealogyForwardGeocodeMiss
 } from '../services/genealogy-geocode-cache.service.js';
 import { resolveGenealogyGeocodeQuery } from '../services/genealogy-geocode.service.js';
+import { getLaneMigrationDataset } from '../services/lane-migration.service.js';
 import {
   getHiddenPlateState,
   hidePlate,
@@ -740,6 +741,31 @@ export async function getOccupationsData(req, res) {
 }
 
 /**
+ * 300-Year Lane migration flow map dataset (canonical towns, flows, corridors).
+ */
+export async function getLaneMigrationData(_req, res) {
+  try {
+    const dataset = getLaneMigrationDataset();
+    if (!dataset) {
+      return res.status(500).json({
+        success: false,
+        error: 'Failed to load genealogy data'
+      });
+    }
+    res.json({
+      success: true,
+      ...dataset
+    });
+  } catch (error) {
+    console.error('Error building Lane migration dataset:', error);
+    res.status(500).json({
+      success: false,
+      error: error.message
+    });
+  }
+}
+
+/**
  * Get direct-ancestor-only storyline for a starting person.
  */
 export async function getDirectAncestorStoryData(req, res) {
@@ -1079,6 +1105,7 @@ export default {
   getWarCampaignsData,
   getWarParticipantsData,
   getOccupationsData,
+  getLaneMigrationData,
   getDirectAncestorStoryData,
   getDirectDescendantStoryData,
   getGenealogyGoogleApiKey,

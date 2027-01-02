@@ -8,9 +8,8 @@ const URL_PARAM = 'disasterRefreshToken';
 export function captureDisasterRefreshTokenFromUrl() {
   if (typeof window === 'undefined') return;
   const params = new URLSearchParams(window.location.search);
-  const token = String(params.get(URL_PARAM) || '').trim();
-  if (!token) return;
-  sessionStorage.setItem(STORAGE_KEY, token);
+  if (!params.has(URL_PARAM)) return;
+  // Never persist refresh tokens passed in URL query strings (leaks into history/logs).
   params.delete(URL_PARAM);
   const next = params.toString();
   const url = window.location.pathname + (next ? `?${next}` : '') + window.location.hash;
@@ -59,6 +58,7 @@ export async function postDisasterRefresh(path, { searchParams, retryOnAuth = tr
 
   let resp = await fetch(url, {
     method: 'POST',
+    credentials: 'same-origin',
     headers: getDisasterRefreshHeaders(),
   });
 
@@ -67,6 +67,7 @@ export async function postDisasterRefresh(path, { searchParams, retryOnAuth = tr
     if (token) {
       resp = await fetch(url, {
         method: 'POST',
+        credentials: 'same-origin',
         headers: getDisasterRefreshHeaders(),
       });
     }

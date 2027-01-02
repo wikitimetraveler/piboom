@@ -55,11 +55,18 @@
 import { getPool, ensureTableGeomColumn } from './database.service.js';
 import { reverseGeocodeCountyState } from './disaster-risk.service.js';
 import { geocodeCountyStateWithCache, reverseGeocodeWithCache } from './geocoding-cache.service.js';
+import { fetchWithRetry } from '../lib/disaster-http.js';
 import fs from 'fs';
 import path from 'path';
 
 /** Rolling window for ingest, UI, prune, and impact graph (keep in sync everywhere). */
 export const DISASTER_ROLLING_WINDOW_DAYS = 90;
+
+const UPSTREAM_FETCH_TIMEOUT_MS = 20_000;
+
+function fetchWithTimeout(url, options = {}) {
+  return fetchWithRetry(url, options, { timeoutMs: UPSTREAM_FETCH_TIMEOUT_MS, retries: 2 });
+}
 
 const CREATE_TABLE_SQL = `
 CREATE TABLE IF NOT EXISTS disasters (
@@ -1132,7 +1139,7 @@ export async function ingestFirmsNrt() {
 
       for (const region of FIRMS_USA_BBOXES) {
         const regionUrl = `https://firms.modaps.eosdis.nasa.gov/api/area/csv/${apiKey}/VIIRS_SNPP_NRT/${region.bbox}/2`;
-        const resp = await fetch(regionUrl);
+        const resp = await fetchWithTimeout(regionUrl);
         const contentType = resp.headers.get('content-type') || '';
         const text = await resp.text();
         if (!resp.ok) {
@@ -1156,7 +1163,7 @@ export async function ingestFirmsNrt() {
       if (keyRejected) {
         console.warn(`⚠️  FIRMS API key rejected. Falling back to public feed (if available)`);
         const fallbackUrl = 'https://firms.modaps.eosdis.nasa.gov/api/country/v3/viirs/USA/1';
-        const fallbackResp = await fetch(fallbackUrl);
+        const fallbackResp = await fetchWithTimeout(fallbackUrl);
         const fallbackContentType = fallbackResp.headers.get('content-type') || '';
         if (fallbackResp.ok && fallbackContentType.includes('json')) {
           geo = await fallbackResp.json();
@@ -1178,7 +1185,7 @@ export async function ingestFirmsNrt() {
     } else {
       const url = 'https://firms.modaps.eosdis.nasa.gov/api/country/v3/viirs/USA/1';
       console.log('🔥 FIRMS: Using public GeoJSON feed (no API key found)');
-      const resp = await fetch(url);
+      const resp = await fetchWithTimeout(url);
       const contentType = resp.headers.get('content-type') || '';
       if (!resp.ok) {
         const text = await resp.text();
@@ -1405,7 +1412,7 @@ export async function ingestUsgsQuakes() {
   const url = 'https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/all_day.geojson';
   let geo;
   try {
-    const resp = await fetch(url);
+    const resp = await fetchWithTimeout(url);
     if (!resp.ok) {
       throw new Error(`USGS API error: ${resp.status} ${resp.statusText}`);
     }
@@ -1485,7 +1492,7 @@ export async function ingestNwsCap(options = {}) {
   const url = 'https://api.weather.gov/alerts/active?status=actual&message_type=alert';
   let data;
   try {
-    const resp = await fetch(url, { headers: { 'Accept': 'application/geo+json', 'User-Agent': 'DevConnectLabs/1.0' } });
+    const resp = await fetchWithTimeout(url, { headers: { 'Accept': 'application/geo+json', 'User-Agent': 'DevConnectLabs/1.0' } });
     if (!resp.ok) {
       throw new Error(`NWS API error: ${resp.status} ${resp.statusText}`);
     }
@@ -1602,31 +1609,40 @@ export async function ingestFema() {
   const ninetyDaysAgoStr = ninetyDaysAgo.toISOString().split('T')[0];
 
   const filter = `declarationDate ge ${ninetyDaysAgoStr} or incidentBeginDate ge ${ninetyDaysAgoStr}`;
-  const url = `${baseUrl}?$filter=${encodeURIComponent(filter)}&$top=1000&$orderby=${encodeURIComponent('declarationDate desc,incidentBeginDate desc')}`;
+  const PAGE_SIZE = 1000;
+  const MAX_PAGES = 5;
 
-  let data;
+  const disasters = [];
   try {
     console.log(`🏛️  FEMA: Querying disasters since ${ninetyDaysAgoStr} (declarationDate or incidentBeginDate)`);
-    const resp = await fetch(url, {
-      headers: {
-        Accept: 'application/json',
-        'User-Agent': 'DevConnectLabs-Disasters/1.0',
-      },
-    });
+    for (let page = 0; page < MAX_PAGES; page += 1) {
+      const skip = page * PAGE_SIZE;
+      const url = `${baseUrl}?$filter=${encodeURIComponent(filter)}&$top=${PAGE_SIZE}&$skip=${skip}&$orderby=${encodeURIComponent('declarationDate desc,incidentBeginDate desc,id asc')}`;
+      const resp = await fetchWithTimeout(url, {
+        headers: {
+          Accept: 'application/json',
+          'User-Agent': 'DevConnectLabs-Disasters/1.0',
+        },
+      });
 
-    if (!resp.ok) {
-      throw new Error(`FEMA API error: ${resp.status} ${resp.statusText}`);
+      if (!resp.ok) {
+        throw new Error(`FEMA API error: ${resp.status} ${resp.statusText}`);
+      }
+
+      const data = await resp.json();
+      const pageRows = Array.isArray(data?.DisasterDeclarationsSummaries)
+        ? data.DisasterDeclarationsSummaries
+        : [];
+      disasters.push(...pageRows);
+      if (pageRows.length < PAGE_SIZE) break;
     }
-
-    data = await resp.json();
   } catch (e) {
     console.warn('⚠️  FEMA fetch failed:', e.message);
-    const errRes = { inserted: 0, skipped: 0, fetched: 0, prepared: 0, error: e.message };
+    const errRes = { inserted: 0, skipped: 0, fetched: disasters.length, prepared: 0, error: e.message };
     await recordDisasterIngestStatus('fema', errRes);
     return errRes;
   }
 
-  const disasters = data.DisasterDeclarationsSummaries || [];
   console.log(`🏛️  FEMA: Retrieved ${disasters.length} disaster declarations`);
 
   const cutoffDate = new Date(ninetyDaysAgoStr);
@@ -1731,7 +1747,7 @@ export async function ingestCaFireCameras() {
     // Try to fetch from ALERTCalifornia API
     for (const endpoint of endpoints) {
       try {
-        const response = await fetch(endpoint, {
+        const response = await fetchWithTimeout(endpoint, {
           method: 'GET',
           headers: {
             'Accept': 'application/json',
@@ -1779,7 +1795,7 @@ export async function ingestCaFireCameras() {
         }
         
         console.log(`📹 Querying ALERTCalifornia Camera Feed: ${baseUrl}`);
-        const response = await fetch(`${baseUrl}?${params.toString()}`, {
+        const response = await fetchWithTimeout(`${baseUrl}?${params.toString()}`, {
           method: 'GET',
           headers: {
             'Accept': 'application/json',
@@ -1818,7 +1834,7 @@ export async function ingestCaFireCameras() {
               resultRecordCount: 2000
             });
             
-            const fallbackResponse = await fetch(`${baseUrl}?${paramsNoGeo.toString()}`, {
+            const fallbackResponse = await fetchWithTimeout(`${baseUrl}?${paramsNoGeo.toString()}`, {
               method: 'GET',
               headers: {
                 'Accept': 'application/json',

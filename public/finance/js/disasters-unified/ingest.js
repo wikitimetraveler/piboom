@@ -151,7 +151,7 @@ function updateSourceHealthLine() {
   }, 0);
 
   if (errored.length) {
-    const detail = errored.map((k) => `${k.toUpperCase()} (${healthMap[k].last_error})`).join('; ');
+    const detail = errored.map((k) => `${duEscapeHtml(k.toUpperCase())} (${duEscapeHtml(healthMap[k].last_error)})`).join('; ');
     el.innerHTML = `<i class="bi bi-exclamation-octagon text-danger me-1"></i><span class="text-danger fw-semibold">Source pull error:</span> ${detail}`;
     return;
   }
@@ -229,12 +229,25 @@ function ensureUnifiedSourceSelected(sourceKey) {
 function readDisasterFilterInputs() {
   const state = $('#stateInput').val().trim().toUpperCase();
   if (state) $('#stateInput').val(state);
-  return {
+  const filters = {
     state,
     county: $('#countyInput').val().trim(),
     sources: $('#sourceInput').val() || [],
     events: $('#eventInput').val() || [],
   };
+  const csvLink = document.getElementById('duExportCsvLink');
+  if (csvLink) {
+    const qp = new URLSearchParams();
+    if (filters.state) qp.set('state', filters.state);
+    if (filters.county) qp.set('county', filters.county);
+    const dbSources = filters.sources.filter((s) => s !== 'floodzones' && s !== 'alertcalifornia');
+    if (dbSources.length === 1) qp.set('source', dbSources[0]);
+    else if (dbSources.length > 1) qp.set('sources', dbSources.join(','));
+    if (filters.events.length === 1) qp.set('event', filters.events[0]);
+    const qs = qp.toString();
+    csvLink.href = `/api/disasters/export.csv${qs ? `?${qs}` : ''}`;
+  }
+  return filters;
 }
 
 function normalizeCountyKey(name) {
@@ -594,42 +607,53 @@ async function refreshDisasters() {
   const startedAt = Date.now();
   const qp = new URLSearchParams();
   if ($('#skipFemaCheck').is(':checked')) qp.set('skipFema', '1');
+  qp.set('async', '1');
 
-  const pullSteps = [
-    { pct: 12, msg: 'Pulling FEMA disaster declarations…' },
-    { pct: 28, msg: 'Pulling NASA FIRMS wildfire detections…' },
-    { pct: 44, msg: 'Pulling USGS earthquake feed…' },
-    { pct: 60, msg: 'Pulling NOAA/NWS weather alerts…' },
-    { pct: 76, msg: 'Pulling NHC tropical alerts…' },
-    { pct: 88, msg: 'Refreshing impact graph…' },
-  ];
-  let stepIdx = 0;
-
-  showLoadingOverlay(pullSteps[0].msg, pullSteps[0].pct);
+  showLoadingOverlay('Starting disaster refresh…', 5);
   setPullButtonsBusy(true);
-  setDuPullProgress(pullSteps[0].msg, pullSteps[0].pct);
-  setDashboardStatus('Pulling FEMA, FIRMS, USGS, NWS, and NHC — this can take a few minutes.', 'info');
+  setDuPullProgress('Starting disaster refresh…', 5);
+  setDashboardStatus('Pulling FEMA, FIRMS, USGS, NWS, and NHC in the background…', 'info');
   const subtitle = document.getElementById('loadingIngestSubtitle');
   if (subtitle) subtitle.textContent = 'FEMA · NASA FIRMS · USGS · NWS · NHC';
-
-  const progressTimer = setInterval(() => {
-    stepIdx = Math.min(stepIdx + 1, pullSteps.length - 1);
-    updateLoadingStatusDisaster(pullSteps[stepIdx].msg, pullSteps[stepIdx].pct);
-    setDuPullProgress(pullSteps[stepIdx].msg, pullSteps[stepIdx].pct);
-  }, 12000);
 
   try {
     console.log('🔄 Pulling all disaster sources...');
     const { postDisasterRefresh } = await import('/shared/disaster-refresh-client.js');
-    const { resp: refreshResp, json: refreshJson } = await postDisasterRefresh('/api/disasters/refresh', {
+    const { resp: initialResp, json: initialJson } = await postDisasterRefresh('/api/disasters/refresh', {
       searchParams: qp,
     });
-    console.log('🔄 Pull all sources response:', refreshJson);
 
-    if (!refreshResp.ok || !refreshJson?.success) {
-      const err = refreshJson?.error || refreshJson?.details || `HTTP ${refreshResp.status}`;
+    let refreshJson = initialJson;
+    if (initialResp.status === 202 && initialJson?.statusUrl) {
+      // Poll real server-reported stage & progressPct instead of faking progress.
+      const maxPollMs = 5 * 60_000;
+      const pollStart = Date.now();
+      while (Date.now() - pollStart < maxPollMs) {
+        await new Promise((resolve) => setTimeout(resolve, 2500));
+        const statusResp = await fetch(initialJson.statusUrl, { credentials: 'same-origin', cache: 'no-store' });
+        if (!statusResp.ok) throw new Error(`Refresh status check failed: HTTP ${statusResp.status}`);
+        const statusData = await statusResp.json();
+        const job = statusData?.job;
+        if (!job) throw new Error('Refresh job status missing');
+        updateLoadingStatusDisaster(job.message || 'Refreshing…', job.progressPct ?? 50);
+        setDuPullProgress(job.message || 'Refreshing…', job.progressPct ?? 50);
+        if (job.status === 'completed') {
+          refreshJson = job.result;
+          break;
+        }
+        if (job.status === 'failed') {
+          throw new Error(job.error || job.message || 'Background refresh failed');
+        }
+      }
+      if (refreshJson === initialJson) {
+        throw new Error('Refresh timed out while polling status');
+      }
+    } else if (!initialResp.ok || !initialJson?.success) {
+      const err = initialJson?.error || initialJson?.details || `HTTP ${initialResp.status}`;
       throw new Error(err);
     }
+
+    console.log('🔄 Pull all sources response:', refreshJson);
 
     const failedList = refreshJson.failedSources || refreshJson.data?.failedSources || [];
     const hasPullErrors = Boolean(refreshJson.hasErrors || refreshJson.data?.hasErrors || failedList.length > 0);
@@ -639,8 +663,8 @@ async function refreshDisasters() {
 
     const elapsedSec = Math.round((Date.now() - startedAt) / 1000);
     const summary = formatIngestSummary(refreshJson.data);
-    updateLoadingStatusDisaster('Reloading grid from database…', 92);
-    setDuPullProgress(`${summary} (${elapsedSec}s)`, 92);
+    updateLoadingStatusDisaster('Reloading grid from database…', 96);
+    setDuPullProgress(`${summary} (${elapsedSec}s)`, 96);
     const femaFetched = refreshJson.data?.fema?.fetched;
     const statusMsg = femaFetched != null
       ? `Pull finished in ${elapsedSec}s. FEMA: ${femaFetched} declarations. ${summary}`
@@ -677,14 +701,13 @@ async function refreshDisasters() {
     setSourcePullStatus(msg, 'danger');
     setDashboardStatus(
       msg.includes('401') || msg.includes('403') || msg.includes('localhost')
-        ? `${msg} — refresh requires localhost access or DISASTER_REFRESH_TOKEN on the server.`
+        ? `${msg} — sign in or provide DISASTER_REFRESH_TOKEN on hosted servers.`
         : msg,
       'danger',
     );
     updateLoadingStatusDisaster('Pull failed — see status banner.', 100);
     hideLoadingOverlay();
   } finally {
-    clearInterval(progressTimer);
     setPullButtonsBusy(false);
     setTimeout(() => setDuPullProgress('', null, { visible: false }), 4000);
   }

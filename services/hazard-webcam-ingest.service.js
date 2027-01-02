@@ -10,6 +10,7 @@ import {
   upsertHazardWebcams,
 } from './disasters.service.js';
 import { getPool } from './database.service.js';
+import { fetchWithRetry } from '../lib/disaster-http.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const NIMS_BASE = 'https://api.waterdata.usgs.gov/nims/v0';
@@ -972,10 +973,11 @@ function loadSeedFile() {
 }
 
 async function fetchJson(url, options = {}) {
-  const res = await fetch(url, {
-    ...options,
-    headers: { ...FETCH_HEADERS, ...(options.headers || {}) },
-  });
+  const res = await fetchWithRetry(
+    url,
+    { ...options, headers: { ...FETCH_HEADERS, ...(options.headers || {}) } },
+    { timeoutMs: 15_000, retries: 1 }
+  );
   if (!res.ok) {
     const text = await res.text().catch(() => '');
     throw new Error(`HTTP ${res.status} ${url}: ${text.slice(0, 200)}`);
@@ -984,10 +986,11 @@ async function fetchJson(url, options = {}) {
 }
 
 async function fetchText(url, options = {}) {
-  const res = await fetch(url, {
-    ...options,
-    headers: { ...FETCH_HEADERS, ...(options.headers || {}) },
-  });
+  const res = await fetchWithRetry(
+    url,
+    { ...options, headers: { ...FETCH_HEADERS, ...(options.headers || {}) } },
+    { timeoutMs: 15_000, retries: 1 }
+  );
   if (!res.ok) {
     const text = await res.text().catch(() => '');
     throw new Error(`HTTP ${res.status} ${url}: ${text.slice(0, 200)}`);
@@ -1246,16 +1249,20 @@ async function fetch511CameraPages(url, referer) {
       start: String(start),
       length: String(pageSize),
     });
-    const res = await fetch(url, {
-      method: 'POST',
-      headers: {
-        ...FETCH_HEADERS,
-        'Content-Type': 'application/x-www-form-urlencoded',
-        'X-Requested-With': 'XMLHttpRequest',
-        Referer: referer,
+    const res = await fetchWithRetry(
+      url,
+      {
+        method: 'POST',
+        headers: {
+          ...FETCH_HEADERS,
+          'Content-Type': 'application/x-www-form-urlencoded',
+          'X-Requested-With': 'XMLHttpRequest',
+          Referer: referer,
+        },
+        body: body.toString(),
       },
-      body: body.toString(),
-    });
+      { timeoutMs: 15_000, retries: 1 }
+    );
     if (!res.ok) {
       const text = await res.text().catch(() => '');
       throw new Error(`HTTP ${res.status} ${url}: ${text.slice(0, 200)}`);

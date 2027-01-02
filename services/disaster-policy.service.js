@@ -419,6 +419,8 @@ export async function listPolicyEvents({ kind, status } = {}) {
   return out;
 }
 
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 export async function getPolicyEvent(id) {
   const key = String(id || '').trim();
   if (!key) return null;
@@ -427,6 +429,7 @@ export async function getPolicyEvent(id) {
     const row = memoryEvents.get(key);
     return row ? publicEvent(row, row.areas) : null;
   }
+  if (!UUID_RE.test(key)) return null;
   const { rows } = await pool.query(`SELECT * FROM disaster_policy_events WHERE id = $1`, [key]);
   if (!rows[0]) return null;
   const areas = await pool.query(

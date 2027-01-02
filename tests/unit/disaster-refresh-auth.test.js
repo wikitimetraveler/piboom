@@ -12,7 +12,7 @@ import {
   getBearerToken,
   isLocalDisasterRefreshRequest,
 } from '../../lib/disaster-refresh-auth.js';
-import { createFinanceWriteToken } from '../../lib/finance-session.js';
+import { createFinanceWriteToken, getFinanceWriteUser, hasFinanceWriteSession } from '../../lib/finance-session.js';
 
 const createRes = () => {
   const res = {};
@@ -202,6 +202,18 @@ describe('disaster-refresh-auth', () => {
 
       expect(next).toHaveBeenCalled();
       expect(res.status).not.toHaveBeenCalled();
+    });
+
+    test('supports v2 write tokens carrying userId and stays compatible with v1', () => {
+      const v1 = createFinanceWriteToken();
+      expect(v1.startsWith('v1.')).toBe(true);
+      expect(hasFinanceWriteSession({ headers: { cookie: `dc_finance_write=${v1}` } })).toBe(true);
+      expect(getFinanceWriteUser({ headers: { cookie: `dc_finance_write=${v1}` } })).toBeNull();
+
+      const v2 = createFinanceWriteToken(Date.now(), 'david.lane');
+      expect(v2.startsWith('v2.')).toBe(true);
+      expect(hasFinanceWriteSession({ headers: { cookie: `dc_finance_write=${v2}` } })).toBe(true);
+      expect(getFinanceWriteUser({ headers: { cookie: `dc_finance_write=${v2}` } })).toBe('david.lane');
     });
   });
 });

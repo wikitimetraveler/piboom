@@ -1,6 +1,7 @@
 /**
  * Development work by David Lane
  */
+import crypto from 'node:crypto';
 import { getPool } from '../services/database.service.js';
 import {
   initDisastersSchema,
@@ -56,6 +57,9 @@ import {
   isExcludedLenderState,
   sqlExcludeLenderStates,
 } from '../lib/lender-footprint.js';
+import { safeErrorDetails } from '../lib/disaster-http.js';
+import { hasFinanceWriteSession } from '../lib/finance-session.js';
+import { getBearerToken, isLocalDisasterRefreshRequest } from '../lib/disaster-refresh-auth.js';
 
 // Ensure schema on startup (best-effort)
 initDisastersSchema().catch(() => {});
@@ -64,6 +68,120 @@ initDisastersSchema().catch(() => {});
 const US_STATE_FIPS = ['01','04','05','06','08','09','10','11','12','13','15','16','17','18','19','20','21','22','23','24','25','26','27','28','29','30','31','32','33','34','35','36','37','38','39','40','41','42','44','45','46','47','48','49','50','51','53','54','55','56','60','66','69','72','78'];
 /** US state abbreviations - for records with county_fips=00000 (FIPS lookup failed). Alaska excluded (no loans). */
 const US_STATE_ABBR = ['AL','AZ','AR','CA','CO','CT','DE','DC','FL','GA','HI','ID','IL','IN','IA','KS','KY','LA','ME','MD','MA','MI','MN','MS','MO','MT','NE','NV','NH','NJ','NM','NY','NC','ND','OH','OK','OR','PA','RI','SC','SD','TN','TX','UT','VT','VA','WA','WV','WI','WY','AS','GU','MP','PR','VI'];
+
+const MAX_SPREADSHEET_PROPERTIES = 500;
+const MAX_REFRESH_JOBS = 20;
+const SNAPSHOT_CACHE_TTL_MS = 60_000;
+const SNAPSHOT_CACHE_MAX = 500;
+
+let refreshInProgress = false;
+let cameraRefreshInProgress = false;
+/** @type {Map<string, object>} */
+const refreshJobs = new Map();
+/** @type {string|null} */
+let activeRefreshJobId = null;
+/** @type {string|null} */
+let latestRefreshJobId = null;
+/** @type {Map<number, { expiresAt: number, data: object }>} */
+const cameraSnapshotCache = new Map();
+
+function canTriggerGeocodeOnGet(req) {
+  const safeReq = { headers: req?.headers || {}, ip: req?.ip || '' };
+  if (hasFinanceWriteSession(safeReq)) return true;
+  if (isLocalDisasterRefreshRequest(safeReq)) return true;
+  const configuredToken = String(process.env.DISASTER_REFRESH_TOKEN || '').trim();
+  const providedToken = String(safeReq.headers['x-disaster-refresh-token'] || getBearerToken(safeReq) || '').trim();
+  if (configuredToken && providedToken && providedToken.length === configuredToken.length) {
+    return crypto.timingSafeEqual(Buffer.from(providedToken), Buffer.from(configuredToken));
+  }
+  return false;
+}
+
+function storeRefreshJob(job) {
+  refreshJobs.set(job.id, job);
+  latestRefreshJobId = job.id;
+  if (refreshJobs.size > MAX_REFRESH_JOBS) {
+    const oldestKey = refreshJobs.keys().next().value;
+    if (oldestKey && oldestKey !== activeRefreshJobId) {
+      refreshJobs.delete(oldestKey);
+    }
+  }
+}
+
+function setCachedSnapshot(id, data) {
+  const now = Date.now();
+  if (cameraSnapshotCache.size >= SNAPSHOT_CACHE_MAX) {
+    for (const [k, v] of cameraSnapshotCache.entries()) {
+      if (now > v.expiresAt) cameraSnapshotCache.delete(k);
+    }
+    if (cameraSnapshotCache.size >= SNAPSHOT_CACHE_MAX) {
+      const oldestKey = cameraSnapshotCache.keys().next().value;
+      if (oldestKey !== undefined) cameraSnapshotCache.delete(oldestKey);
+    }
+  }
+  cameraSnapshotCache.set(id, { expiresAt: now + SNAPSHOT_CACHE_TTL_MS, data });
+}
+
+function csvEscapeCell(value) {
+  let str = value == null ? '' : String(value);
+  if (/^[=+\-@\t\r]/.test(str)) {
+    str = `'${str}`;
+  }
+  if (/[",\r\n]/.test(str)) {
+    return `"${str.replace(/"/g, '""')}"`;
+  }
+  return str;
+}
+
+function buildDisasterFilterSql(query = {}) {
+  const { state, county, source, sources, event, since, usOnly } = query;
+  const clauses = [];
+  const values = [];
+  const filterUsOnly = usOnly !== 'false' && usOnly !== '0';
+  if (filterUsOnly) {
+    const fipsList = US_STATE_FIPS.map((f) => `'${f}'`).join(',');
+    const abbrList = US_STATE_ABBR.map((a) => `'${a}'`).join(',');
+    clauses.push(`(LEFT(county_fips, 2) IN (${fipsList}) OR (UPPER(TRIM(COALESCE(state_abbr,''))) IN (${abbrList})))`);
+  }
+  clauses.push(sqlExcludeLenderStates({ stateCol: 'state_abbr', fipsCol: 'county_fips' }));
+  if (state) {
+    values.push(state);
+    clauses.push(`UPPER(TRIM(state_abbr)) = UPPER($${values.length})`);
+  }
+  if (county) {
+    values.push(`%${county}%`);
+    clauses.push(`county_name ILIKE $${values.length}`);
+  }
+  const rawSourceParam = sources || source;
+  let normalizedSources = [];
+  if (rawSourceParam) {
+    normalizedSources = String(rawSourceParam)
+      .split(',')
+      .map((s) => s.toLowerCase().trim())
+      .filter(Boolean);
+    if (normalizedSources.length === 1) {
+      values.push(normalizedSources[0]);
+      clauses.push(`source = $${values.length}`);
+    } else if (normalizedSources.length > 1) {
+      values.push(normalizedSources);
+      clauses.push(`source = ANY($${values.length}::text[])`);
+    }
+  }
+  if (event) {
+    values.push(event);
+    clauses.push(`event_type = $${values.length}`);
+  }
+  if (since) {
+    values.push(since);
+    clauses.push(`start_time >= $${values.length}`);
+  }
+  return {
+    clauses,
+    values,
+    where: clauses.length ? `WHERE ${clauses.join(' AND ')}` : '',
+    normalizedSources,
+  };
+}
 
 export async function listDisasters(req, res) {
   try {
@@ -150,8 +268,8 @@ export async function listDisasters(req, res) {
       rows = (await pool.query(sql, queryValues)).rows;
     }
 
-    // Optional: geocode rows missing lat/lng but with county+state
-    const doGeocode = req.query.geocode === 'true' || req.query.geocode === '1';
+    // Optional: geocode rows missing lat/lng but with county+state (authorized callers only to prevent abuse)
+    const doGeocode = (req.query.geocode === 'true' || req.query.geocode === '1') && canTriggerGeocodeOnGet(req);
     if (doGeocode && rows.length > 0) {
       const needsGeocode = (r) => {
         const hasCoords = (r.lat != null && r.lng != null && !isNaN(parseFloat(r.lat)) && !isNaN(parseFloat(r.lng)));
@@ -235,91 +353,105 @@ export async function listDisasters(req, res) {
     });
   } catch (e) {
     console.error('❌ Error listing disasters:', e);
-    res.status(500).json({ success: false, error: 'Failed to list disasters', details: e.message });
+    res.status(500).json({ success: false, error: 'Failed to list disasters', details: safeErrorDetails(e) });
   }
 }
 
-export async function refreshDisasters(req, res) {
-  try {
-    const { includeCameras, skipFema } = req.query; // Optional: ?includeCameras=true&skipFema=1
-    const results = {};
-    const pipeline = {
-      mode: 'live_api_to_postgres',
-      table: 'disasters',
-      sources: [
-        { id: 'fema', endpoint: 'https://www.fema.gov/api/open/v2/DisasterDeclarationsSummaries', enabled: skipFema !== '1' && skipFema !== 'true' },
-        { id: 'firms', endpoint: 'https://firms.modaps.eosdis.nasa.gov/api/' },
-        { id: 'usgs', endpoint: 'https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/all_day.geojson' },
-        { id: 'nws', endpoint: 'https://api.weather.gov/alerts/active' },
-        { id: 'nhc', endpoint: 'NWS CAP (hurricane/tropical filter)' },
-      ],
-    };
+async function runDisasterRefreshPipeline({ includeCameras, skipFema, onProgress } = {}) {
+  const results = {};
+  const pipeline = {
+    mode: 'live_api_to_postgres',
+    table: 'disasters',
+    sources: [
+      { id: 'fema', endpoint: 'https://www.fema.gov/api/open/v2/DisasterDeclarationsSummaries', enabled: skipFema !== '1' && skipFema !== 'true' },
+      { id: 'firms', endpoint: 'https://firms.modaps.eosdis.nasa.gov/api/' },
+      { id: 'usgs', endpoint: 'https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/all_day.geojson' },
+      { id: 'nws', endpoint: 'https://api.weather.gov/alerts/active' },
+      { id: 'nhc', endpoint: 'NWS CAP (hurricane/tropical filter)' },
+    ],
+  };
 
-    if (skipFema !== '1' && skipFema !== 'true') {
-      results.fema = await ingestFema();
-      results.governorDeclarations = await syncGovernorDeclarationsFromOpenFema();
-    } else {
-      results.fema = { inserted: 0, skipped: 'skipped' };
-      results.governorDeclarations = { skipped: 'skipped with FEMA' };
-    }
-    results.firms = await ingestFirmsNrt();
-    if (results.firms?.error) {
-      console.warn('⚠️  FIRMS ingest error:', results.firms.error);
-    } else {
-      console.log(`🔥 FIRMS combined pull: ${results.firms.likelyFire ?? 0} likely fires, ${results.firms.inserted ?? 0} inserted`);
-    }
-    results.usgs = await ingestUsgsQuakes();
-    results.nws = await ingestNwsCap();
-    results.nhc = await ingestNhc();
+  if (skipFema !== '1' && skipFema !== 'true') {
+    onProgress?.('fema', 'Pulling FEMA disaster declarations…', 10);
+    results.fema = await ingestFema();
+    onProgress?.('governorDeclarations', 'Syncing Governor Declarations (OpenFEMA)…', 24);
+    results.governorDeclarations = await syncGovernorDeclarationsFromOpenFema();
+  } else {
+    results.fema = { inserted: 0, skipped: 'skipped' };
+    results.governorDeclarations = { skipped: 'skipped with FEMA' };
+  }
 
-    const geocodeBackfill = await backfillDisasterGeocodes();
-    results.geocodeBackfill = geocodeBackfill;
+  onProgress?.('firms', 'Pulling NASA FIRMS wildfire detections…', 38);
+  results.firms = await ingestFirmsNrt();
+  if (results.firms?.error) {
+    console.warn('⚠️  FIRMS ingest error:', results.firms.error);
+  } else {
+    console.log(`🔥 FIRMS combined pull: ${results.firms.likelyFire ?? 0} likely fires, ${results.firms.inserted ?? 0} inserted`);
+  }
 
-    await pruneOldDisasters();
-    results.prune = { ok: true };
+  onProgress?.('usgs', 'Pulling USGS earthquake feed…', 52);
+  results.usgs = await ingestUsgsQuakes();
 
-    // Align UI Pull with scripts/refresh-disasters.js & 6 AM scheduler: refresh loan ops-triage scores
-    if (skipFema !== '1' && skipFema !== 'true') {
-      try {
-        const loans = await getAllLoans();
-        if (Array.isArray(loans) && loans.length > 0) {
-          const loanResults = await batchAnalyzeRisk(loans);
-          const withDeclarations = loanResults.filter((r) => (r.disasterCount || 0) > 0).length;
-          results.loanRisk = { analyzed: loanResults.length, withDeclarations };
-          console.log(`🏠 Loan FEMA ops triage refresh complete: ${loanResults.length} loans (${withDeclarations} with active 90d declarations)`);
-        } else {
-          results.loanRisk = { analyzed: 0, withDeclarations: 0 };
-        }
-      } catch (loanErr) {
-        console.warn('⚠️  Loan ops triage refresh skipped/failed:', loanErr.message);
-        results.loanRisk = { analyzed: 0, error: loanErr.message };
+  onProgress?.('nws', 'Pulling NOAA/NWS weather alerts…', 64);
+  results.nws = await ingestNwsCap();
+
+  onProgress?.('nhc', 'Pulling NHC tropical alerts…', 74);
+  results.nhc = await ingestNhc();
+
+  onProgress?.('geocodeBackfill', 'Backfilling missing geocodes…', 82);
+  results.geocodeBackfill = await backfillDisasterGeocodes();
+
+  onProgress?.('prune', 'Pruning expired rows…', 88);
+  await pruneOldDisasters();
+  results.prune = { ok: true };
+
+  // Align UI Pull with scripts/refresh-disasters.js & 6 AM scheduler: refresh loan ops-triage scores
+  if (skipFema !== '1' && skipFema !== 'true') {
+    onProgress?.('loanRisk', 'Refreshing loan ops-triage scores…', 92);
+    try {
+      const loans = await getAllLoans();
+      if (Array.isArray(loans) && loans.length > 0) {
+        const loanResults = await batchAnalyzeRisk(loans);
+        const withDeclarations = loanResults.filter((r) => (r.disasterCount || 0) > 0).length;
+        results.loanRisk = { analyzed: loanResults.length, withDeclarations };
+        console.log(`🏠 Loan FEMA ops triage refresh complete: ${loanResults.length} loans (${withDeclarations} with active 90d declarations)`);
+      } else {
+        results.loanRisk = { analyzed: 0, withDeclarations: 0 };
       }
-    } else {
-      results.loanRisk = { skipped: 'skipped with FEMA' };
+    } catch (loanErr) {
+      console.warn('⚠️  Loan ops triage refresh skipped/failed:', loanErr.message);
+      results.loanRisk = { analyzed: 0, error: loanErr.message };
     }
-    
-    // Camera feed only if explicitly requested (manual review)
-    if (includeCameras === 'true' || includeCameras === '1') {
-      console.log('📹 Camera feed requested for manual review');
-      results.cameras = await ingestCaFireCameras();
-    }
-    
-    const graph = await refreshDisasterImpactGraphFromCurrentData();
-    const enabledSourceKeys = ['fema', 'firms', 'usgs', 'nws', 'nhc'].filter(
-      (k) => results[k] && results[k].skipped !== 'skipped'
-    );
-    const failedSources = enabledSourceKeys
-      .filter((k) => Boolean(results[k]?.error))
-      .map((k) => ({ source: k, error: String(results[k].error) }));
-    const allFailed = enabledSourceKeys.length > 0 && failedSources.length === enabledSourceKeys.length;
-    const hasErrors = failedSources.length > 0;
-    const message = allFailed
-      ? `All disaster source pulls failed (${failedSources.map((f) => f.source.toUpperCase()).join(', ')})`
-      : hasErrors
-        ? `Partial disaster pull: ${failedSources.map((f) => f.source.toUpperCase()).join(', ')} failed`
-        : 'Live disaster APIs ingested into Postgres';
+  } else {
+    results.loanRisk = { skipped: 'skipped with FEMA' };
+  }
 
-    res.status(allFailed ? 502 : 200).json({
+  // Camera feed only if explicitly requested (manual review)
+  if (includeCameras === 'true' || includeCameras === '1') {
+    console.log('📹 Camera feed requested for manual review');
+    onProgress?.('cameras', 'Refreshing CA fire cameras…', 94);
+    results.cameras = await ingestCaFireCameras();
+  }
+
+  onProgress?.('graph', 'Refreshing impact graph…', 96);
+  const graph = await refreshDisasterImpactGraphFromCurrentData();
+  const enabledSourceKeys = ['fema', 'firms', 'usgs', 'nws', 'nhc'].filter(
+    (k) => results[k] && results[k].skipped !== 'skipped'
+  );
+  const failedSources = enabledSourceKeys
+    .filter((k) => Boolean(results[k]?.error))
+    .map((k) => ({ source: k, error: String(results[k].error) }));
+  const allFailed = enabledSourceKeys.length > 0 && failedSources.length === enabledSourceKeys.length;
+  const hasErrors = failedSources.length > 0;
+  const message = allFailed
+    ? `All disaster source pulls failed (${failedSources.map((f) => f.source.toUpperCase()).join(', ')})`
+    : hasErrors
+      ? `Partial disaster pull: ${failedSources.map((f) => f.source.toUpperCase()).join(', ')} failed`
+      : 'Live disaster APIs ingested into Postgres';
+
+  return {
+    httpStatus: allFailed ? 502 : 200,
+    payload: {
       success: !allFailed,
       partial: hasErrors && !allFailed,
       hasErrors,
@@ -327,17 +459,118 @@ export async function refreshDisasters(req, res) {
       message,
       ...(allFailed ? { error: message } : {}),
       data: { ...results, failedSources, hasErrors, graph, pipeline },
+    },
+  };
+}
+
+export async function refreshDisasters(req, res) {
+  const isAsync = req.query?.async === '1' || req.query?.async === 'true' || req.body?.async === true;
+  if (refreshInProgress) {
+    const activeJob = activeRefreshJobId ? refreshJobs.get(activeRefreshJobId) : null;
+    return res.status(409).json({
+      success: false,
+      code: 'REFRESH_IN_PROGRESS',
+      error: 'A disaster refresh is already running. Please wait for it to finish.',
+      ...(activeJob ? { jobId: activeJob.id, statusUrl: `/api/disasters/refresh/status/${activeJob.id}` } : {}),
     });
+  }
+
+  const { includeCameras, skipFema } = req.query || {};
+  refreshInProgress = true;
+
+  if (isAsync) {
+    const job = {
+      id: crypto.randomUUID(),
+      status: 'running',
+      startedAt: new Date().toISOString(),
+      finishedAt: null,
+      step: 'starting',
+      message: 'Starting disaster refresh…',
+      progressPct: 5,
+      result: null,
+      error: null,
+    };
+    activeRefreshJobId = job.id;
+    storeRefreshJob(job);
+
+    void runDisasterRefreshPipeline({
+      includeCameras,
+      skipFema,
+      onProgress: (step, message, progressPct) => {
+        job.step = step;
+        job.message = message;
+        job.progressPct = progressPct;
+      },
+    })
+      .then(({ payload }) => {
+        job.status = payload.success ? 'completed' : 'failed';
+        job.step = 'done';
+        job.message = payload.message;
+        job.progressPct = 100;
+        job.result = payload;
+        job.error = payload.success ? null : payload.error || payload.message;
+      })
+      .catch((err) => {
+        job.status = 'failed';
+        job.step = 'error';
+        job.progressPct = 100;
+        job.error = err.message || 'Refresh failed';
+        job.message = job.error;
+      })
+      .finally(() => {
+        job.finishedAt = new Date().toISOString();
+        refreshInProgress = false;
+        activeRefreshJobId = null;
+      });
+
+    return res.status(202).json({
+      success: true,
+      async: true,
+      jobId: job.id,
+      status: job.status,
+      statusUrl: `/api/disasters/refresh/status/${job.id}`,
+    });
+  }
+
+  try {
+    const { httpStatus, payload } = await runDisasterRefreshPipeline({ includeCameras, skipFema });
+    return res.status(httpStatus).json(payload);
   } catch (e) {
-    res.status(500).json({ success: false, error: 'Failed to refresh disasters', details: e.message });
+    return res.status(500).json({ success: false, error: 'Failed to refresh disasters', details: safeErrorDetails(e) });
+  } finally {
+    refreshInProgress = false;
   }
 }
 
+export function getRefreshStatus(req, res) {
+  const requestedId = req.params?.jobId ? String(req.params.jobId).trim() : null;
+  if (requestedId) {
+    const job = refreshJobs.get(requestedId);
+    if (!job) {
+      return res.status(404).json({ success: false, error: 'Refresh job not found' });
+    }
+    return res.json({ success: true, active: job.status === 'running', job });
+  }
+  const job = (activeRefreshJobId && refreshJobs.get(activeRefreshJobId))
+    || (latestRefreshJobId && refreshJobs.get(latestRefreshJobId))
+    || null;
+  return res.json({ success: true, active: refreshInProgress, job });
+}
+
 export async function refreshCameras(req, res) {
+  if (cameraRefreshInProgress) {
+    return res.status(409).json({
+      success: false,
+      code: 'CAMERA_REFRESH_IN_PROGRESS',
+      error: 'A webcam refresh is already running. Please wait for it to finish.',
+    });
+  }
+  cameraRefreshInProgress = true;
   try {
     const sources = req.query.sources || req.body?.sources || 'all';
     console.log('📹 Manual hazard webcam refresh requested:', sources);
     const result = await ingestHazardWebcams({ sources });
+    cameraSnapshotCache.clear();
     res.json({
       success: true,
       message: 'Hazard webcam catalog refreshed',
@@ -345,7 +578,9 @@ export async function refreshCameras(req, res) {
       warning: 'Camera ingest can upsert many records. Use sparingly; not part of daily disaster refresh.',
     });
   } catch (e) {
-    res.status(500).json({ success: false, error: 'Failed to refresh camera feed', details: e.message });
+    res.status(500).json({ success: false, error: 'Failed to refresh camera feed', details: safeErrorDetails(e) });
+  } finally {
+    cameraRefreshInProgress = false;
   }
 }
 
@@ -392,6 +627,10 @@ export async function cameraSnapshot(req, res) {
     if (!Number.isFinite(id)) {
       return res.status(400).json({ success: false, error: 'Invalid camera id' });
     }
+    const cached = cameraSnapshotCache.get(id);
+    if (cached && Date.now() <= cached.expiresAt) {
+      return res.json({ success: true, data: cached.data, cached: true });
+    }
     const row = await getHazardWebcamById(id);
     if (!row) {
       return res.status(404).json({ success: false, error: 'Camera not found' });
@@ -429,20 +668,22 @@ export async function cameraSnapshot(req, res) {
       return res.status(404).json({ success: false, error: 'No snapshot available for this camera' });
     }
 
+    const payload = {
+      id: row.id,
+      source: row.source,
+      image_url: imageUrl,
+      camera_url: row.camera_url,
+      media_type: row.media_type,
+      refresh_minutes: row.refresh_minutes,
+      attribution: row.raw?.attribution || null,
+    };
+    setCachedSnapshot(id, payload);
     res.json({
       success: true,
-      data: {
-        id: row.id,
-        source: row.source,
-        image_url: imageUrl,
-        camera_url: row.camera_url,
-        media_type: row.media_type,
-        refresh_minutes: row.refresh_minutes,
-        attribution: row.raw?.attribution || null,
-      },
+      data: payload,
     });
   } catch (e) {
-    res.status(500).json({ success: false, error: 'Failed to get camera snapshot', details: e.message });
+    res.status(500).json({ success: false, error: 'Failed to get camera snapshot', details: safeErrorDetails(e) });
   }
 }
 
@@ -844,27 +1085,38 @@ export async function exportCsv(req, res) {
   try {
     const pool = getPool();
     if (!pool) throw new Error('Database not initialized');
+    if (isExcludedLenderState(req.query?.state)) {
+      res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+      res.setHeader('Content-Disposition', 'attachment; filename="disasters.csv"');
+      return res.send('source,event_type,county_name,state_abbr,start_time,end_time,title,lat,lng\r\n');
+    }
+    const { where, values } = buildDisasterFilterSql(req.query || {});
     const { rows } = await pool.query(
       `SELECT source,event_type,county_name,state_abbr,start_time,end_time,title,lat,lng
        FROM disasters
-       WHERE ${sqlExcludeLenderStates({ stateCol: 'state_abbr', fipsCol: 'county_fips' })}
-       ORDER BY start_time DESC LIMIT 5000`
+       ${where}
+       ORDER BY start_time DESC LIMIT 5000`,
+      values
     );
-    const header = 'source,event_type,county_name,state_abbr,start_time,end_time,title,lat,lng\n';
-    const csv = rows.map(r => [
-      r.source,
-      r.event_type,
-      (r.county_name||'').replace(/,/g,' '),
-      r.state_abbr||'',
-      r.start_time ? new Date(r.start_time).toISOString() : '',
-      r.end_time ? new Date(r.end_time).toISOString() : '',
-      (r.title||'').replace(/,/g,' '),
-      r.lat||'',
-      r.lng||''
-    ].join(',')).join('\n');
-    res.setHeader('Content-Type', 'text/csv');
+    const header = 'source,event_type,county_name,state_abbr,start_time,end_time,title,lat,lng';
+    const csvRows = rows.map((r) =>
+      [
+        r.source || '',
+        r.event_type || '',
+        r.county_name || '',
+        r.state_abbr || '',
+        r.start_time ? new Date(r.start_time).toISOString() : '',
+        r.end_time ? new Date(r.end_time).toISOString() : '',
+        r.title || '',
+        r.lat ?? '',
+        r.lng ?? '',
+      ]
+        .map(csvEscapeCell)
+        .join(',')
+    );
+    res.setHeader('Content-Type', 'text/csv; charset=utf-8');
     res.setHeader('Content-Disposition', 'attachment; filename="disasters.csv"');
-    res.send(header + csv);
+    res.send([header, ...csvRows].join('\r\n') + '\r\n');
   } catch (e) {
     res.status(500).json({ success: false, error: 'Failed to export CSV', details: e.message });
   }
@@ -902,6 +1154,12 @@ export async function analyzeSpreadsheet(req, res) {
       return res.status(400).json({
         success: false,
         error: 'Request body must include a non-empty properties array',
+      });
+    }
+    if (properties.length > MAX_SPREADSHEET_PROPERTIES) {
+      return res.status(400).json({
+        success: false,
+        error: `Spreadsheet analysis is limited to ${MAX_SPREADSHEET_PROPERTIES} properties per request.`,
       });
     }
     const radiusMiles = req.body?.radiusMiles;
@@ -983,6 +1241,12 @@ export async function analyzeHurricaneSpreadsheetHandler(req, res) {
         error: 'Request body must include a non-empty properties array (or useSample: true)',
       });
     }
+    if (properties.length > MAX_SPREADSHEET_PROPERTIES) {
+      return res.status(400).json({
+        success: false,
+        error: `Hurricane spreadsheet analysis is limited to ${MAX_SPREADSHEET_PROPERTIES} properties per request.`,
+      });
+    }
     const data = await analyzeHurricaneSpreadsheet({
       properties,
       stormId: req.body?.stormId || req.query?.stormId,
@@ -1007,6 +1271,7 @@ export async function analyzeHurricaneSpreadsheetHandler(req, res) {
 export default {
   listDisasters,
   refreshDisasters,
+  getRefreshStatus,
   refreshCameras,
   listCameras,
   listNear,

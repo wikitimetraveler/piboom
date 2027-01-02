@@ -2621,4 +2621,80 @@ html.dark-mode .du-hazard-agent__explainer {
   color: #c5d0da;
 }
 
+/* Governor Declarations desk */
+.gd-kpi-btn {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  width: 100%;
+  text-align: left;
+  padding: 0;
+  color: inherit;
+  cursor: pointer;
+}
+
+.gd-kpi-btn:focus-visible {
+  outline: 2px solid var(--zen-primary, #4a90a4);
+  outline-offset: 2px;
+  border-radius: 0.5rem;
+}
+
+.gd-kpi-active {
+  box-shadow: 0 0 0 2px #f59e0b inset;
+}
+
+.gd-sort-btn {
+  border: 0;
+  background: transparent;
+  padding: 0;
+  font: inherit;
+  font-weight: 600;
+  color: inherit;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  cursor: pointer;
+}
+
+.gd-sort-btn:hover {
+  text-decoration: underline;
+}
+
+.gd-county-picker {
+  max-height: 180px;
+  overflow-y: auto;
+  border: 1px solid var(--bs-border-color, #dee2e6);
+  border-radius: 0.375rem;
+  padding: 0.5rem;
+  background: var(--bs-body-bg, #fff);
+}
+
+.gd-county-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+}
+
+.gd-badge-eo {
+  background-color: #f59e0b;
+  color: #1f2937;
+}
+
+.gd-deadline-closed {
+  color: #b91c1c;
+  font-weight: 600;
+}
+
+.gd-deadline-soon {
+  color: #b45309;
+  font-weight: 600;
+}
+
+body.dark-mode .gd-county-picker,
+html.dark-mode .gd-county-picker {
+  background: #121a22;
+  border-color: rgba(148, 163, 184, 0.3);
+}
+
+
 

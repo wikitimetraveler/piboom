@@ -42,7 +42,7 @@
   </head>
   <body class="du-page">
     <script src="/finance/js/disaster-heygen-popup.js"></script>
-    <div id="roadRunnerLoading" aria-live="polite" aria-busy="true">
+    <div id="roadRunnerLoading" class="hidden" aria-live="polite" aria-busy="false">
       <div class="loading-container">
         <div class="loading-icon-ring"><i class="bi bi-globe-americas" aria-hidden="true"></i></div>
         <div class="loading-title">Unified Disaster Intelligence</div>
@@ -100,6 +100,11 @@
                 More
               </button>
               <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="duHeroMoreMenu">
+                <li>
+                  <button type="button" class="dropdown-item" id="duToggleDemoResourcesBtn" aria-pressed="false" title="Show or hide showcase overview, data model, and HeyGen avatar dock">
+                    <i class="bi bi-sliders me-1"></i> Demo &amp; resources
+                  </button>
+                </li>
                 <li>
                   <a class="dropdown-item" href="/open/">
                     <i class="bi-collection me-1"></i> Open suite
@@ -206,7 +211,7 @@
 
         <div class="section-content-area">
       <!-- Showcase Overview Banner: explains the page clearly & gives 1-click actions -->
-      <section class="card du-showcase-banner mb-4" id="duShowcaseOverview" aria-label="Hazard desk overview">
+      <section class="card du-showcase-banner mb-4 d-none" id="duShowcaseOverview" aria-label="Hazard desk overview">
         <div class="card-body py-3 px-3">
           <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3 pb-2 border-bottom">
             <div>
@@ -887,7 +892,7 @@
                     <input type="checkbox" id="skipFemaCheck" class="form-check-input">
                     <label class="form-check-label small" for="skipFemaCheck">Skip FEMA on refresh</label>
                   </div>
-                  <a class="btn btn-outline-secondary btn-sm" href="/api/disasters/export.csv"><i class="bi-download"></i> Export CSV</a>
+                  <a class="btn btn-outline-secondary btn-sm" id="duExportCsvLink" href="/api/disasters/export.csv"><i class="bi-download"></i> Export CSV</a>
                   <button type="button" class="btn btn-outline-primary btn-sm du-apply-filters-btn" title="Reload the disasters grid for the current area and filters"><i class="bi-arrow-repeat"></i> Reload grid</button>
                 </div>
               </div>
@@ -1205,7 +1210,7 @@
     </div><!-- /container-fluid du-main -->
 
     <!-- Bottom dock: data model, impact graph video, HeyGen card (see docs/UNIFIED_DISASTERS_DB_SCHEMA.md) -->
-    <div class="du-bottom-dock" id="duBottomDock">
+    <div class="du-bottom-dock d-none" id="duBottomDock">
       <button
         type="button"
         class="du-schema-sheet-tab"
@@ -1601,16 +1606,6 @@
             <span id="disastersFooterDate"></span>
             <span class="mx-1">·</span>
             <span>Unified Disasters · DevConnect Labs</span>
-          </div>
-          <div
-            class="du-footer-quote mt-2"
-            id="duSecretQuote"
-            role="button"
-            tabindex="0"
-            title="Turn on, tune in, drop out"
-            aria-label="Turn on, tune in, drop out"
-          >
-            🍄 &ldquo;Turn on, tune in, drop out&rdquo; 🍄
           </div>
         </div>
       </div>

@@ -96,16 +96,23 @@ try {
 try {
   await initGovernorDeclarationsSchema();
   console.log('✅ Governor declarations schema ready');
-  const govSync = await syncGovernorDeclarationsFromOpenFema();
-  if (govSync?.error) {
-    console.warn(`⚠️ Governor declarations OpenFEMA sync skipped: ${govSync.error}`);
-  } else {
-    console.log('✅ Governor declarations OpenFEMA sync ready', {
-      unique: govSync?.unique,
-      inserted: govSync?.inserted,
-      updated: govSync?.updated,
+  // Run initial OpenFEMA sync asynchronously so slow/down upstream never blocks boot or health checks.
+  syncGovernorDeclarationsFromOpenFema()
+    .then((govSync) => {
+      if (govSync?.error) {
+        console.warn(`⚠️ Governor declarations OpenFEMA sync skipped: ${govSync.error}`);
+      } else {
+        console.log('✅ Governor declarations OpenFEMA sync ready', {
+          unique: govSync?.unique,
+          inserted: govSync?.inserted,
+          updated: govSync?.updated,
+          complete: govSync?.complete,
+        });
+      }
+    })
+    .catch((err) => {
+      console.warn(`⚠️ Governor declarations OpenFEMA startup sync failed: ${err.message}`);
     });
-  }
 } catch (err) {
   console.warn(`⚠️ Governor declarations schema initialization skipped: ${err.message}`);
 }
@@ -157,6 +164,15 @@ function requireFinanceSession(req, res, next) {
   const returnTo = encodeURIComponent(req.originalUrl);
   return res.redirect(302, `/?returnTo=${returnTo}&financeLogin=1`);
 }
+
+app.set('trust proxy', 1);
+app.disable('x-powered-by');
+app.use((req, res, next) => {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  res.setHeader('X-Frame-Options', 'SAMEORIGIN');
+  next();
+});
 
 // Allow iframe embedding for Encompass Assistant
 app.use('/finance/encompass-assistant.html', (req, res, next) => {
@@ -347,6 +363,13 @@ app.get(['/ski', '/ski/', '/ski/areas', '/ski/areas/', '/ski/cams', '/ski/cams/'
 app.get(['/vault', '/vault/'], (req, res, next) => {
   if (path.extname(req.path)) return next();
   res.sendFile(path.join(__dirname, 'public', 'vault', 'index.html'), (err) => {
+    if (err) next();
+  });
+});
+
+app.get(['/blacklight-studio', '/blacklight-studio/'], (req, res, next) => {
+  if (path.extname(req.path)) return next();
+  res.sendFile(path.join(__dirname, 'public', 'blacklight-studio', 'index.html'), (err) => {
     if (err) next();
   });
 });

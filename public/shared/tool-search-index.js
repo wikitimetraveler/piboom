@@ -105,6 +105,7 @@
     { name: 'Dinosaurs', url: '/entertainment/dinosaurs.html', category: 'Entertainment', keywords: 'dinosaur dinosaurs dino mesozoic triassic jurassic cretaceous t rex tyrannosaurus triceratops stegosaurus brachiosaurus fossil 3d webgpu asteroid' },
     { name: 'Black Light Zone', url: '/entertainment/blacklight.html', category: 'Entertainment', keywords: 'cosmic neon' },
     { name: 'Black Light Poster', url: '/entertainment/blacklight-poster.html', category: 'Entertainment', keywords: 'sound reactive uv poster webgpu' },
+    { name: 'Blacklight & Pipe Studio', url: '/blacklight-studio/', category: 'Entertainment', keywords: 'uv blacklight velvet poster 3d smoking pipe glass spoon sherlock churchwarden briar chillum steamroller headshop' },
     { name: 'Poster Generator', url: '/entertainment/poster-generator.html', category: 'Entertainment', keywords: 'AI poster art' },
     { name: 'Art Gallery', url: '/entertainment/art-gallery.html', category: 'Entertainment', keywords: 'gallery art' },
     { name: 'Ouija Board', url: '/entertainment/ouija-board.html', category: 'Entertainment', keywords: 'spirit Houdini' },
