@@ -29,12 +29,40 @@
           color: #fff;
         }
         .discovery-modal-header .close { color: #fff; opacity: 0.85; }
+        #albumDiscoveryModal .modal-content {
+          background: #ffffff;
+          color: #1a202c;
+        }
+        #albumDiscoveryModal .modal-body {
+          background: #f8fafc;
+          color: #1a202c;
+        }
+        #albumDiscoveryModal h4,
+        #albumDiscoveryModal h6,
+        #albumDiscoveryModal summary,
+        #albumDiscoveryModal strong,
+        #albumDiscoveryModal li {
+          color: #1a202c;
+        }
+        #albumDiscoveryModal .text-muted {
+          color: #4a5568 !important;
+        }
+        #albumDiscoveryModal .btn-outline-secondary {
+          color: #2d3748;
+          border-color: #cbd5e0;
+          background: #ffffff;
+        }
+        #albumDiscoveryModal .btn-outline-secondary:hover {
+          background: #edf2f7;
+          color: #1a202c;
+        }
         .discovery-album-banner {
           display: flex;
           gap: 16px;
           align-items: flex-start;
           flex-wrap: wrap;
           margin-bottom: 16px;
+          color: #1a202c;
         }
         .discovery-cover {
           width: 96px;
@@ -68,13 +96,20 @@
           margin-right: 4px;
         }
         .discovery-member-card {
-          background: #fff;
-          border: 1px solid #e2e8f0;
+          background: #ffffff;
+          color: #1a202c;
+          border: 1px solid #cbd5e1;
           border-radius: 10px;
           padding: 10px 12px;
           cursor: pointer;
           transition: all 0.2s ease;
           height: 100%;
+        }
+        .discovery-member-card .font-weight-bold {
+          color: #0f172a;
+        }
+        .discovery-member-card .text-primary {
+          color: #1d4ed8 !important;
         }
         .discovery-member-card:hover,
         .discovery-member-card.active {

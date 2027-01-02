@@ -169,6 +169,7 @@ export function parseStudioFromWikitext(wikitext) {
     .replace(/\{\{[^}]*\}\}/g, '')
     .replace(/''+/g, '')
     .split(/<br\s*\/?>|;|\n/i)[0]
+    .replace(/^\*+\s*/, '')
     .trim();
   if (!val || MONTH_PREFIX_RE.test(val) || /^\d/.test(val)) return null;
   const parts = val.split(',').map((s) => s.trim()).filter(Boolean);

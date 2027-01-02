@@ -237,6 +237,336 @@
         color: color-mix(in srgb, var(--tpo-ink) 58%, transparent);
         margin: 0.5rem 0 2.5rem;
       }
+
+      /* External Organizations Map */
+      .tpo-map-header {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 0.75rem;
+        margin-bottom: 0.85rem;
+      }
+
+      .tpo-map-kpis {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
+        gap: 0.6rem;
+        margin-bottom: 0.85rem;
+      }
+
+      .tpo-kpi {
+        border-radius: 12px;
+        border: 1px solid color-mix(in srgb, var(--tpo-teal) 22%, #fff);
+        background: color-mix(in srgb, var(--tpo-teal) 6%, #fff);
+        padding: 0.6rem 0.85rem;
+      }
+
+      .tpo-kpi-label {
+        font-size: 0.72rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        color: var(--tpo-teal);
+      }
+
+      .tpo-kpi-value {
+        font-size: 1.35rem;
+        font-weight: 700;
+        line-height: 1.2;
+      }
+
+      #tpoOrgsMap {
+        width: 100%;
+        height: 520px;
+        min-height: 380px;
+        border-radius: 14px;
+        border: 1px solid var(--zen-border);
+        background: #e9eff4;
+        overflow: hidden;
+      }
+
+      @media (max-width: 991.98px) {
+        #tpoOrgsMap {
+          height: 380px;
+        }
+      }
+
+      .tpo-map-fallback {
+        border-radius: 14px;
+        border: 1px dashed color-mix(in srgb, var(--tpo-teal) 45%, #cbd5e1);
+        background: color-mix(in srgb, var(--tpo-sand) 75%, #fff);
+        padding: 1.25rem;
+        text-align: center;
+      }
+
+      .tpo-map-legend {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.75rem;
+        font-size: 0.78rem;
+        margin-top: 0.5rem;
+        color: color-mix(in srgb, var(--tpo-ink) 74%, transparent);
+      }
+
+      .tpo-legend-item {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.35rem;
+      }
+
+      .tpo-legend-dot {
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        display: inline-block;
+      }
+
+      .tpo-orgs-list-shell {
+        display: flex;
+        flex-direction: column;
+        height: 520px;
+        border: 1px solid var(--zen-border);
+        border-radius: 14px;
+        background: #fff;
+        overflow: hidden;
+      }
+
+      @media (max-width: 991.98px) {
+        .tpo-orgs-list-shell {
+          height: 360px;
+        }
+      }
+
+      .tpo-orgs-list-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 0.55rem 0.8rem;
+        border-bottom: 1px solid var(--zen-border);
+        background: #f4f7f9;
+        font-size: 0.82rem;
+        font-weight: 700;
+      }
+
+      #tpoOrgsList {
+        flex: 1;
+        overflow-y: auto;
+        padding: 0.35rem;
+      }
+
+      .tpo-org-item {
+        width: 100%;
+        text-align: left;
+        border: 1px solid transparent;
+        border-radius: 10px;
+        background: transparent;
+        padding: 0.55rem 0.65rem;
+        margin-bottom: 0.25rem;
+        cursor: pointer;
+        transition: background 0.12s ease, border-color 0.12s ease;
+        display: block;
+        color: inherit;
+      }
+
+      .tpo-org-item:hover {
+        background: color-mix(in srgb, var(--tpo-teal) 8%, #fff);
+      }
+
+      .tpo-org-item.is-active {
+        background: color-mix(in srgb, var(--tpo-teal) 13%, #fff);
+        border-color: color-mix(in srgb, var(--tpo-teal) 55%, #fff);
+      }
+
+      .tpo-org-item-name {
+        font-size: 0.88rem;
+        font-weight: 700;
+        line-height: 1.25;
+      }
+
+      .tpo-org-item-meta {
+        font-size: 0.76rem;
+        color: color-mix(in srgb, var(--tpo-ink) 66%, transparent);
+        margin-top: 0.15rem;
+      }
+
+      .tpo-org-badge {
+        display: inline-block;
+        font-size: 0.68rem;
+        font-weight: 700;
+        border-radius: 999px;
+        padding: 0.1rem 0.45rem;
+        background: #e8eef2;
+        color: #1a2f4a;
+        margin-right: 0.25rem;
+        margin-top: 0.2rem;
+      }
+
+      .tpo-info-window {
+        color: #1a2f4a !important;
+        max-width: 280px;
+        font-family: "Segoe UI", system-ui, sans-serif;
+        font-size: 0.84rem;
+        line-height: 1.4;
+      }
+
+      .tpo-info-window h4 {
+        color: #0f1c28 !important;
+        font-size: 0.96rem;
+        font-weight: 700;
+        margin: 0 0 0.25rem;
+      }
+
+      .tpo-info-window .tpo-iw-muted {
+        color: #4b5563 !important;
+        font-size: 0.78rem;
+      }
+
+      .tpo-info-window a {
+        color: #1f5f8b !important;
+      }
+
+      .encompass-dark-mode .tpo-card {
+        background: #4b5563;
+        border-color: #6b7280;
+        color: #f3f4f6;
+      }
+
+      .encompass-dark-mode .tpo-muted,
+      .encompass-dark-mode .tpo-org-item-meta,
+      .encompass-dark-mode .tpo-map-legend {
+        color: #cbd5e1;
+      }
+
+      .encompass-dark-mode .tpo-kpi,
+      .encompass-dark-mode .tpo-stat {
+        background: #374151;
+        border-color: #6b7280;
+        color: #f9fafb;
+      }
+
+      .encompass-dark-mode .tpo-orgs-list-shell {
+        background: #374151;
+        border-color: #6b7280;
+      }
+
+      .encompass-dark-mode .tpo-orgs-list-header {
+        background: #4b5563;
+        border-color: #6b7280;
+        color: #f9fafb;
+      }
+
+      .encompass-dark-mode .tpo-org-item:hover {
+        background: rgba(88, 166, 255, 0.14);
+      }
+
+      .encompass-dark-mode .tpo-org-item.is-active {
+        background: rgba(88, 166, 255, 0.22);
+        border-color: #58a6ff;
+      }
+
+      .encompass-dark-mode .tpo-map-fallback {
+        background: #374151;
+        border-color: #6b7280;
+        color: #f3f4f6;
+      }
+
+      /* Mass Check & Mass Update */
+      .tpo-mass-pills {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.45rem;
+        margin-bottom: 0.85rem;
+      }
+
+      .tpo-mass-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.3rem;
+        font-size: 0.78rem;
+        font-weight: 700;
+        border-radius: 999px;
+        padding: 0.25rem 0.65rem;
+        border: 1px solid #d5dfe5;
+        background: #f4f7f9;
+        color: #1a2f4a;
+      }
+
+      .tpo-mass-pill--ok { background: #d9f0e4; border-color: #a8dfc2; color: #145c3a; }
+      .tpo-mass-pill--danger { background: #f8dfdf; border-color: #ebb6b6; color: #8a2424; }
+      .tpo-mass-pill--warn { background: #f5e8cf; border-color: #e4c993; color: #7a4a10; }
+      .tpo-mass-pill--muted { background: #e8eef2; border-color: #cbd5e1; color: #475569; }
+
+      .tpo-mass-panel {
+        border: 1px solid var(--zen-border);
+        border-radius: 14px;
+        background: color-mix(in srgb, #f8fafc 85%, var(--zen-surface));
+        padding: 0.95rem 1.05rem;
+        margin-bottom: 0.95rem;
+      }
+
+      .tpo-mass-preview {
+        border: 1px solid color-mix(in srgb, var(--tpo-accent) 45%, #e5e7eb);
+        border-radius: 12px;
+        background: #fff9f5;
+        padding: 0.85rem 0.95rem;
+        margin-top: 0.8rem;
+      }
+
+      .tpo-mass-table-link {
+        background: none;
+        border: 0;
+        padding: 0;
+        font-weight: 700;
+        color: var(--tpo-teal);
+        text-align: left;
+        cursor: pointer;
+      }
+
+      .tpo-mass-table-link:hover {
+        text-decoration: underline;
+      }
+
+      .tpo-tri-badge {
+        display: inline-block;
+        font-size: 0.72rem;
+        font-weight: 700;
+        border-radius: 999px;
+        padding: 0.12rem 0.5rem;
+      }
+      .tpo-tri-badge--on { background: #d9f0e4; color: #145c3a; }
+      .tpo-tri-badge--off { background: #f8dfdf; color: #8a2424; }
+      .tpo-tri-badge--unknown { background: #e8eef2; color: #475569; }
+      .tpo-tri-badge--warn { background: #f5e8cf; color: #7a4a10; }
+
+      .encompass-dark-mode .tpo-mass-panel {
+        background: #374151;
+        border-color: #6b7280;
+        color: #f3f4f6;
+      }
+
+      .encompass-dark-mode .tpo-mass-preview {
+        background: #2f3542;
+        border-color: #c45c26;
+        color: #f3f4f6;
+      }
+
+      .encompass-dark-mode .tpo-mass-table-link {
+        color: #7cc4ff;
+      }
+
+      .encompass-dark-mode .tpo-table-wrap thead th {
+        background: #374151;
+        color: #f9fafb;
+        border-color: #6b7280;
+      }
+
+      .encompass-dark-mode .tpo-table-wrap .table {
+        color: #f3f4f6;
+        --bs-table-bg: #4b5563;
+        --bs-table-striped-bg: #424c59;
+        --bs-table-border-color: #6b7280;
+      }
     </style>
   </head>
   <body>
@@ -268,6 +598,8 @@
           </a>
         </div>
         <nav class="tpo-toc" aria-label="On this page">
+          <a href="#external-orgs-map">External Orgs Map</a>
+          <a href="#tpo-mass-ops">Mass Check &amp; Update</a>
           <a href="#overview">Overview</a>
           <a href="#guest-app">Guest app</a>
           <a href="#objects">SSF objects</a>
@@ -279,6 +611,370 @@
           <a href="#labs">Labs touchpoints</a>
           <a href="#links">Links</a>
         </nav>
+      </section>
+
+      <section class="tpo-card" id="external-orgs-map">
+        <div class="tpo-map-header">
+          <div>
+            <h2 class="mb-1"><i class="bi bi-geo-alt me-1" aria-hidden="true"></i>External Organizations Map</h2>
+            <p class="tpo-muted mb-0">
+              Live Encompass TPO directory from <code>GET /encompass/v3/settings/externalOrganizations/tpos</code>,
+              geocoded and cached in Postgres.
+            </p>
+          </div>
+          <div class="d-flex flex-wrap align-items-center gap-2">
+            <div id="encompassEnvSwitcherMount"></div>
+            <span class="badge text-bg-secondary" id="tpoMapEnvBadge">Checking Encompass…</span>
+          </div>
+        </div>
+
+        <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+          <button type="button" class="btn btn-sm btn-primary" id="tpoMapLoadBtn">
+            <i class="bi bi-download" aria-hidden="true"></i> Load External Orgs
+          </button>
+          <button type="button" class="btn btn-sm btn-outline-secondary" id="tpoMapRefreshBtn">
+            <i class="bi bi-arrow-clockwise" aria-hidden="true"></i> Refresh from Encompass
+          </button>
+          <button type="button" class="btn btn-sm btn-outline-secondary" id="tpoMapFitBtn" disabled>
+            <i class="bi bi-aspect-ratio" aria-hidden="true"></i> Fit All Pins
+          </button>
+          <button type="button" class="btn btn-sm btn-outline-danger" id="tpoMapCancelGeocodeBtn" hidden>
+            <i class="bi bi-x-circle" aria-hidden="true"></i> Stop Geocoding
+          </button>
+        </div>
+
+        <div class="alert py-2 small mb-3" id="tpoMapAlert" role="status" aria-live="polite" hidden></div>
+
+        <div id="tpoMapGeocodeProgress" class="mb-3" hidden>
+          <div class="d-flex justify-content-between align-items-center small mb-1">
+            <span id="tpoMapGeocodeLabel" class="tpo-muted">Geocoding addresses…</span>
+            <span id="tpoMapGeocodePct" class="fw-semibold">0%</span>
+          </div>
+          <div class="progress" style="height: 8px;" role="progressbar" aria-label="Geocoding progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+            <div class="progress-bar progress-bar-striped progress-bar-animated" id="tpoMapGeocodeBar" style="width: 0%;"></div>
+          </div>
+        </div>
+
+        <div class="tpo-map-kpis">
+          <div class="tpo-kpi">
+            <div class="tpo-kpi-label">Total Orgs</div>
+            <div class="tpo-kpi-value" id="tpoStatTotal">0</div>
+          </div>
+          <div class="tpo-kpi">
+            <div class="tpo-kpi-label">Pinned on Map</div>
+            <div class="tpo-kpi-value" id="tpoStatPinned">0</div>
+          </div>
+          <div class="tpo-kpi">
+            <div class="tpo-kpi-label">States</div>
+            <div class="tpo-kpi-value" id="tpoStatStates">0</div>
+          </div>
+          <div class="tpo-kpi">
+            <div class="tpo-kpi-label">Unmapped</div>
+            <div class="tpo-kpi-value" id="tpoStatUnmapped">0</div>
+          </div>
+          <div class="tpo-kpi">
+            <div class="tpo-kpi-label">MFA (On / Off)</div>
+            <div class="tpo-kpi-value" id="tpoStatMfa">—</div>
+          </div>
+        </div>
+
+        <div class="row g-2 mb-3">
+          <div class="col-md-3">
+            <label class="form-label small mb-1" for="tpoOrgSearch">Search</label>
+            <input
+              type="search"
+              class="form-control form-control-sm"
+              id="tpoOrgSearch"
+              placeholder="Name, org ID, city, state, NMLS, AE…"
+              autocomplete="off"
+            />
+          </div>
+          <div class="col-6 col-md-2">
+            <label class="form-label small mb-1" for="tpoOrgTypeFilter">Org Type</label>
+            <select class="form-select form-select-sm" id="tpoOrgTypeFilter">
+              <option value="">All types</option>
+            </select>
+          </div>
+          <div class="col-6 col-md-2">
+            <label class="form-label small mb-1" for="tpoOrgChannelFilter">Channel</label>
+            <select class="form-select form-select-sm" id="tpoOrgChannelFilter">
+              <option value="">All channels</option>
+            </select>
+          </div>
+          <div class="col-6 col-md-1">
+            <label class="form-label small mb-1" for="tpoOrgStateFilter">State</label>
+            <select class="form-select form-select-sm" id="tpoOrgStateFilter">
+              <option value="">All</option>
+            </select>
+          </div>
+          <div class="col-6 col-md-2">
+            <label class="form-label small mb-1" for="tpoOrgStatusFilter">Status / Map</label>
+            <select class="form-select form-select-sm" id="tpoOrgStatusFilter">
+              <option value="all">All</option>
+              <option value="active">Active only</option>
+              <option value="mapped">Mapped only</option>
+              <option value="unmapped">Unmapped only</option>
+            </select>
+          </div>
+          <div class="col-6 col-md-1">
+            <label class="form-label small mb-1" for="tpoOrgMfaFilter">MFA</label>
+            <select class="form-select form-select-sm" id="tpoOrgMfaFilter">
+              <option value="">All</option>
+              <option value="enabled">On</option>
+              <option value="disabled">Off</option>
+              <option value="unknown">?</option>
+            </select>
+          </div>
+          <div class="col-6 col-md-1">
+            <label class="form-label small mb-1" for="tpoMapColorMode">Pins</label>
+            <select class="form-select form-select-sm" id="tpoMapColorMode">
+              <option value="type">Type</option>
+              <option value="mfa">MFA</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="row g-3">
+          <div class="col-lg-8">
+            <div id="tpoOrgsMap" role="application" aria-label="Encompass TPO external organizations map"></div>
+            <div id="tpoOrgsMapFallback" class="tpo-map-fallback mt-2" hidden>
+              <i class="bi bi-map fs-4 d-block mb-1" aria-hidden="true"></i>
+              <strong>Map view unavailable</strong>
+              <p class="tpo-muted mb-0 mt-1" id="tpoOrgsMapFallbackReason">
+                Google Maps could not be initialized. You can still browse, filter, and open addresses from the list.
+              </p>
+            </div>
+            <div class="tpo-map-legend" id="tpoMapLegendType" aria-label="Pin legend by org type">
+              <span class="tpo-legend-item"><span class="tpo-legend-dot" style="background:#1f5f8b"></span>Company (C)</span>
+              <span class="tpo-legend-item"><span class="tpo-legend-dot" style="background:#2d7d6e"></span>CompanyExtension (CE)</span>
+              <span class="tpo-legend-item"><span class="tpo-legend-dot" style="background:#c45c26"></span>Branch (B)</span>
+              <span class="tpo-legend-item"><span class="tpo-legend-dot" style="background:#8a4b9c"></span>BranchExtension (BE)</span>
+              <span class="tpo-legend-item"><span class="tpo-legend-dot" style="background:#6c757d"></span>Disabled</span>
+            </div>
+            <div class="tpo-map-legend" id="tpoMapLegendMfa" aria-label="Pin legend by MFA status" hidden>
+              <span class="tpo-legend-item"><span class="tpo-legend-dot" style="background:#198754"></span>MFA Enabled (M)</span>
+              <span class="tpo-legend-item"><span class="tpo-legend-dot" style="background:#dc3545"></span>MFA Disabled (!)</span>
+              <span class="tpo-legend-item"><span class="tpo-legend-dot" style="background:#6c757d"></span>Unknown / Needs Check (?)</span>
+            </div>
+          </div>
+          <div class="col-lg-4">
+            <div class="tpo-orgs-list-shell">
+              <div class="tpo-orgs-list-header">
+                <span>Organizations</span>
+                <span class="badge text-bg-light border" id="tpoOrgsListCount">0</span>
+              </div>
+              <div id="tpoOrgsList" role="list" aria-label="Filtered external organizations">
+                <div class="p-3 text-center tpo-muted small">
+                  Click <strong>Load External Orgs</strong> to populate the map and list.
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="tpo-card" id="tpo-mass-ops">
+        <div class="tpo-map-header">
+          <div>
+            <h2 class="mb-1"><i class="bi bi-shield-check me-1" aria-hidden="true"></i>Mass Check &amp; Mass Update</h2>
+            <p class="tpo-muted mb-0">
+              Live audit via <code>GET</code> and bulk update via <code>PATCH /encompass/v3/settings/externalOrganizations/tpos/{id}?view=entity</code>.
+              Includes MFA (<code>isMfaEnabled</code>), login state, watchlist, and funding flags.
+            </p>
+          </div>
+          <span class="badge text-bg-secondary" id="tpoMassTargetBadge">0 selected</span>
+        </div>
+
+        <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+          <button type="button" class="btn btn-sm btn-outline-secondary" id="tpoMassSelectFilteredBtn">
+            <i class="bi bi-check2-all" aria-hidden="true"></i> Select all filtered
+          </button>
+          <button type="button" class="btn btn-sm btn-outline-danger" id="tpoMassSelectMfaOffBtn">
+            Select MFA Disabled
+          </button>
+          <button type="button" class="btn btn-sm btn-outline-secondary" id="tpoMassSelectMfaUnknownBtn">
+            Select MFA Unknown
+          </button>
+          <button type="button" class="btn btn-sm btn-outline-secondary" id="tpoMassClearSelBtn">
+            Clear selection
+          </button>
+          <span class="vr d-none d-md-inline mx-1"></span>
+          <button type="button" class="btn btn-sm btn-primary" id="tpoMassAuditBtn">
+            <i class="bi bi-search" aria-hidden="true"></i> Run Mass Check (Live Audit)
+          </button>
+          <button type="button" class="btn btn-sm btn-outline-danger" id="tpoMassStopBtn" hidden>
+            <i class="bi bi-stop-circle" aria-hidden="true"></i> Stop
+          </button>
+          <button type="button" class="btn btn-sm btn-outline-secondary" id="tpoMassExportCsvBtn">
+            <i class="bi bi-filetype-csv" aria-hidden="true"></i> Export CSV
+          </button>
+        </div>
+
+        <div class="alert py-2 small mb-3" id="tpoMassAlert" role="status" aria-live="polite" hidden></div>
+
+        <div id="tpoMassProgress" class="mb-3" hidden>
+          <div class="d-flex justify-content-between align-items-center small mb-1">
+            <span id="tpoMassProgressLabel" class="tpo-muted">Processing…</span>
+            <span id="tpoMassProgressPct" class="fw-semibold">0%</span>
+          </div>
+          <div class="progress" style="height: 8px;" role="progressbar" aria-label="Mass operation progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+            <div class="progress-bar progress-bar-striped progress-bar-animated" id="tpoMassProgressBar" style="width: 0%;"></div>
+          </div>
+        </div>
+
+        <div class="tpo-mass-pills" aria-label="Audit summary">
+          <span class="tpo-mass-pill tpo-mass-pill--ok">MFA Enabled: <span id="tpoAuditMfaOn">0</span></span>
+          <span class="tpo-mass-pill tpo-mass-pill--danger">MFA Disabled: <span id="tpoAuditMfaOff">0</span></span>
+          <span class="tpo-mass-pill tpo-mass-pill--muted">MFA Unknown: <span id="tpoAuditMfaUnknown">0</span></span>
+          <span class="tpo-mass-pill tpo-mass-pill--warn">Login Disabled: <span id="tpoAuditLoginDisabled">0</span></span>
+          <span class="tpo-mass-pill tpo-mass-pill--warn">Watchlist: <span id="tpoAuditWatchlist">0</span></span>
+        </div>
+
+        <div class="tpo-mass-panel">
+          <h3 class="mt-0 mb-2">Mass Update Builder</h3>
+          <p class="tpo-muted small mb-3">
+            Leave any field on <strong>No change</strong> to omit it from the PATCH payload. Preview the exact JSON before applying live updates.
+          </p>
+          <div class="row g-2">
+            <div class="col-6 col-md-3">
+              <label class="form-label small mb-1" for="tpoPatchMfa">MFA (isMfaEnabled)</label>
+              <select class="form-select form-select-sm tpo-patch-control" id="tpoPatchMfa">
+                <option value="">No change</option>
+                <option value="true">Enable MFA (true)</option>
+                <option value="false">Disable MFA (false)</option>
+              </select>
+            </div>
+            <div class="col-6 col-md-3">
+              <label class="form-label small mb-1" for="tpoPatchLoginDisabled">Login Disabled</label>
+              <select class="form-select form-select-sm tpo-patch-control" id="tpoPatchLoginDisabled">
+                <option value="">No change</option>
+                <option value="true">Disable Login (true)</option>
+                <option value="false">Enable Login (false)</option>
+              </select>
+            </div>
+            <div class="col-6 col-md-3">
+              <label class="form-label small mb-1" for="tpoPatchNoAfterHourWires">No After-Hour Wires</label>
+              <select class="form-select form-select-sm tpo-patch-control" id="tpoPatchNoAfterHourWires">
+                <option value="">No change</option>
+                <option value="true">Yes (true)</option>
+                <option value="false">No (false)</option>
+              </select>
+            </div>
+            <div class="col-6 col-md-3">
+              <label class="form-label small mb-1" for="tpoPatchFirstPayments">Accept First Payments</label>
+              <select class="form-select form-select-sm tpo-patch-control" id="tpoPatchFirstPayments">
+                <option value="">No change</option>
+                <option value="true">Yes (true)</option>
+                <option value="false">No (false)</option>
+              </select>
+            </div>
+            <div class="col-6 col-md-3">
+              <label class="form-label small mb-1" for="tpoPatchWatchlist">Watchlist</label>
+              <select class="form-select form-select-sm tpo-patch-control" id="tpoPatchWatchlist">
+                <option value="">No change</option>
+                <option value="true">Add to Watchlist (true)</option>
+                <option value="false">Remove from Watchlist (false)</option>
+              </select>
+            </div>
+            <div class="col-6 col-md-3">
+              <label class="form-label small mb-1" for="tpoPatchFundOwnName">Fund in Own Name</label>
+              <select class="form-select form-select-sm tpo-patch-control" id="tpoPatchFundOwnName">
+                <option value="">No change</option>
+                <option value="true">Yes (true)</option>
+                <option value="false">No (false)</option>
+              </select>
+            </div>
+            <div class="col-6 col-md-3">
+              <label class="form-label small mb-1" for="tpoPatchCloseOwnName">Close in Own Name</label>
+              <select class="form-select form-select-sm tpo-patch-control" id="tpoPatchCloseOwnName">
+                <option value="">No change</option>
+                <option value="true">Yes (true)</option>
+                <option value="false">No (false)</option>
+              </select>
+            </div>
+            <div class="col-6 col-md-3">
+              <label class="form-label small mb-1" for="tpoPatchLpaSponsored">LPA Sponsored</label>
+              <select class="form-select form-select-sm tpo-patch-control" id="tpoPatchLpaSponsored">
+                <option value="">No change</option>
+                <option value="true">Yes (true)</option>
+                <option value="false">No (false)</option>
+              </select>
+            </div>
+            <div class="col-6 col-md-3">
+              <label class="form-label small mb-1" for="tpoPatchTimeZone">Time Zone</label>
+              <select class="form-select form-select-sm tpo-patch-control" id="tpoPatchTimeZone">
+                <option value="">No change</option>
+                <option value="PacificTime">PacificTime</option>
+                <option value="MountainTime">MountainTime</option>
+                <option value="CentralTime">CentralTime</option>
+                <option value="EasternTime">EasternTime</option>
+                <option value="AlaskaTime">AlaskaTime</option>
+                <option value="HawaiiTime">HawaiiTime</option>
+              </select>
+            </div>
+            <div class="col-6 col-md-3">
+              <label class="form-label small mb-1" for="tpoPatchBrokerOptions">Broker Options</label>
+              <input
+                type="text"
+                class="form-control form-control-sm tpo-patch-control"
+                id="tpoPatchBrokerOptions"
+                placeholder="Blank = no change"
+                autocomplete="off"
+              />
+            </div>
+            <div class="col-12 col-md-6 d-flex align-items-end">
+              <button type="button" class="btn btn-sm btn-warning" id="tpoMassDryRunBtn">
+                <i class="bi bi-eye" aria-hidden="true"></i> Preview PATCH (Dry Run)
+              </button>
+            </div>
+          </div>
+
+          <div class="tpo-mass-preview" id="tpoMassPreviewBox" hidden>
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+              <strong class="small">
+                Dry Run Preview — <span id="tpoMassPreviewCount">0</span> org(s)
+              </strong>
+              <span class="badge text-bg-dark" id="tpoMassPreviewEnv">correspondent</span>
+            </div>
+            <pre class="tpo-code mb-2" id="tpoMassPreviewJson"></pre>
+            <div class="form-check mb-2">
+              <input class="form-check-input" type="checkbox" id="tpoMassConfirmCheck" />
+              <label class="form-check-label small" for="tpoMassConfirmCheck">
+                I have reviewed the PATCH payload, target count, and active Encompass environment and confirm live update.
+              </label>
+            </div>
+            <button type="button" class="btn btn-sm btn-danger" id="tpoMassApplyBtn" disabled>
+              <i class="bi bi-send-check" aria-hidden="true"></i> Apply Mass Update
+            </button>
+          </div>
+        </div>
+
+        <div class="tpo-table-wrap">
+          <table class="table table-sm table-striped align-middle mb-0">
+            <thead>
+              <tr>
+                <th style="width: 2.2rem;">
+                  <input class="form-check-input" type="checkbox" id="tpoMassSelectAll" aria-label="Select all visible organizations" />
+                </th>
+                <th>Organization</th>
+                <th>Type</th>
+                <th>Location</th>
+                <th>MFA</th>
+                <th>Login</th>
+                <th>Watchlist</th>
+                <th>Wires / Payments</th>
+                <th>Last Op / Status</th>
+              </tr>
+            </thead>
+            <tbody id="tpoMassTableBody">
+              <tr>
+                <td colspan="9" class="text-center tpo-muted py-3">
+                  Load External Orgs above to audit or bulk-update organizations.
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
       </section>
 
       <section class="tpo-card" id="overview">
@@ -656,7 +1352,12 @@ const accessToken = tokenResp.body.access_token;</code></pre>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
     <script src="/shared/encompass-dark-mode.js"></script>
+    <script src="/shared/encompass-api.js"></script>
+    <script src="/family/js/lane-family-google-maps.js"></script>
+    <script src="/shared/google-advanced-markers.js"></script>
     <script src="/finance/js/tpo-connect.js"></script>
+    <script src="/finance/js/tpo-orgs-map.js"></script>
+    <script src="/finance/js/tpo-orgs-mass-ops.js"></script>
     <script src="/shared/finance-auth-guard.js"></script>
   </body>
 </html>

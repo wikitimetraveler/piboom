@@ -191,3 +191,267 @@ body.lane-occ-page {
     max-height: 280px;
   }
 }
+
+/* Streamgraphs — Family Economy & Naming Waves */
+.occ-viz-card {
+  padding: 1.15rem 1.25rem;
+}
+
+.occ-viz-header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 0.75rem;
+  margin-bottom: 0.85rem;
+}
+
+.occ-viz-tabs {
+  display: inline-flex;
+  gap: 0.4rem;
+  background: #141b26;
+  border: 1px solid #2b3647;
+  border-radius: 10px;
+  padding: 0.25rem;
+}
+
+.occ-viz-tab {
+  border: 1px solid transparent;
+  background: transparent;
+  color: #aeb8c7;
+  border-radius: 8px;
+  padding: 0.35rem 0.75rem;
+  font-size: 0.84rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.occ-viz-tab:hover {
+  color: #f2ebdf;
+}
+
+.occ-viz-tab.active {
+  background: #263347;
+  border-color: #caa56c;
+  color: #f5ecd4;
+}
+
+.occ-viz-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.85rem;
+  padding: 0.65rem 0.85rem;
+  background: #141b26;
+  border: 1px solid #2b3647;
+  border-radius: 10px;
+  margin-bottom: 0.85rem;
+  font-size: 0.82rem;
+}
+
+.occ-viz-ctrl {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  color: #cfd6e0;
+}
+
+.occ-viz-ctrl-group {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.85rem;
+}
+
+.occ-viz-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  color: #cfd6e0;
+  cursor: pointer;
+  margin: 0;
+}
+
+.occ-dark-select {
+  background-color: #212c3c;
+  border-color: #33455d;
+  color: #f2ebdf;
+  width: auto;
+  font-size: 0.82rem;
+}
+
+.occ-dark-select:focus {
+  background-color: #263347;
+  border-color: #caa56c;
+  color: #f5ecd4;
+  box-shadow: 0 0 0 0.15rem rgba(202, 165, 108, 0.25);
+}
+
+.occ-stream-stage {
+  position: relative;
+  min-height: 340px;
+  background: #141b26;
+  border: 1px solid #2b3647;
+  border-radius: 12px;
+  overflow: hidden;
+  padding: 0.25rem;
+}
+
+#occStreamSvg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.occ-stream-layer {
+  cursor: pointer;
+  transition: opacity 0.14s ease, filter 0.14s ease;
+}
+
+.occ-stream-layer.is-dimmed {
+  opacity: 0.2;
+}
+
+.occ-stream-layer.is-active {
+  stroke: #f5ecd4;
+  stroke-width: 1.25px;
+  filter: brightness(1.08);
+}
+
+.occ-axis path,
+.occ-axis line {
+  stroke: #33455d;
+}
+
+.occ-axis text {
+  fill: #9aa6b5;
+  font-size: 11px;
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+.occ-era-line {
+  stroke: rgba(202, 165, 108, 0.42);
+  stroke-dasharray: 4 4;
+  stroke-width: 1px;
+  pointer-events: none;
+}
+
+.occ-era-label {
+  fill: #caa56c;
+  font-size: 10px;
+  font-weight: 600;
+  pointer-events: none;
+}
+
+.occ-crosshair {
+  stroke: rgba(245, 236, 212, 0.65);
+  stroke-width: 1px;
+  pointer-events: none;
+}
+
+.occ-stream-tooltip {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  min-width: 205px;
+  max-width: 265px;
+  background: rgba(15, 20, 27, 0.94);
+  border: 1px solid rgba(202, 165, 108, 0.55);
+  border-radius: 10px;
+  padding: 0.6rem 0.75rem;
+  color: #f2ebdf;
+  font-size: 0.78rem;
+  line-height: 1.4;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.5);
+  pointer-events: none;
+  z-index: 10;
+  font-variant-numeric: tabular-nums;
+  backdrop-filter: blur(6px);
+}
+
+.occ-tt-head {
+  font-weight: 700;
+  color: #caa56c;
+  border-bottom: 1px solid #2b3647;
+  padding-bottom: 0.2rem;
+  margin-bottom: 0.3rem;
+}
+
+.occ-tt-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.occ-tt-swatch {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  margin-right: 0.35rem;
+  vertical-align: middle;
+}
+
+.occ-stream-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-top: 0.75rem;
+}
+
+.occ-legend-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  background: #212c3c;
+  border: 1px solid #33455d;
+  border-radius: 999px;
+  color: #e8d9b8;
+  font-size: 0.78rem;
+  padding: 0.22rem 0.65rem;
+  cursor: pointer;
+  transition: opacity 0.14s ease, border-color 0.14s ease, background 0.14s ease;
+}
+
+.occ-legend-chip:hover {
+  border-color: #6da3d1;
+}
+
+.occ-legend-chip.is-active {
+  border-color: #caa56c;
+  background: #2c3b52;
+  color: #fff;
+}
+
+.occ-legend-chip.is-dimmed {
+  opacity: 0.42;
+}
+
+.occ-legend-swatch {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  flex-shrink: 0;
+}
+
+.occ-legend-count {
+  color: #9aa6b5;
+  font-size: 0.73rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.occ-name-drilldown {
+  border-top: 1px solid #2b3647;
+  padding-top: 0.85rem;
+}
+
+@media (max-width: 768px) {
+  .occ-viz-controls {
+    gap: 0.55rem;
+  }
+
+  .occ-stream-stage {
+    min-height: 260px;
+  }
+}

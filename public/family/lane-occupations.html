@@ -18,6 +18,7 @@
   <link rel="stylesheet" href="/family/css/lane-family-pill-nav.css" />
   <script src="/shared/modern-navbar.js"></script>
   <script src="/family/js/lane-family-pill-nav.js" defer></script>
+  <script src="https://d3js.org/d3.v7.min.js"></script>
 </head>
 <body class="lane-occ-page">
   <modern-navbar></modern-navbar>
@@ -41,6 +42,86 @@
       </figure>
       <div id="occMeta" class="small text-muted mt-2"></div>
       <div id="occError" class="occ-error small mt-2"></div>
+    </section>
+
+    <section class="occ-card occ-panel occ-viz-card mb-3" id="occStreamgraphsSection" aria-labelledby="occVizHeading">
+      <div class="occ-viz-header">
+        <div>
+          <h2 id="occVizHeading" class="h5 mb-1">
+            <i class="bi bi-water me-1" aria-hidden="true"></i>300 Years of Family Economy &amp; Naming Waves
+          </h2>
+          <p class="small text-muted mb-0">
+            Interactive decade streamgraphs (1600–1900). Hover to scrub decades, click any band or legend chip to inspect records.
+          </p>
+        </div>
+        <div class="occ-viz-tabs" role="tablist" aria-label="Streamgraph dataset">
+          <button type="button" class="occ-viz-tab active" id="occVizTabEconomy" role="tab" aria-selected="true">
+            <i class="bi bi-briefcase me-1" aria-hidden="true"></i>Occupations River
+          </button>
+          <button type="button" class="occ-viz-tab" id="occVizTabNames" role="tab" aria-selected="false">
+            <i class="bi bi-people me-1" aria-hidden="true"></i>Given-Name Waves
+          </button>
+        </div>
+      </div>
+
+      <div class="occ-viz-controls">
+        <div class="occ-viz-ctrl">
+          <label for="occVizLayout">Layout</label>
+          <select id="occVizLayout" class="form-select form-select-sm occ-dark-select">
+            <option value="stream" selected>Streamgraph (Organic)</option>
+            <option value="stacked">Stacked Area</option>
+            <option value="share">100% Share</option>
+          </select>
+        </div>
+        <div class="occ-viz-ctrl">
+          <label for="occVizTopN">Series</label>
+          <select id="occVizTopN" class="form-select form-select-sm occ-dark-select">
+            <option value="8">Top 8</option>
+            <option value="10" selected>Top 10</option>
+            <option value="12">Top 12</option>
+          </select>
+        </div>
+        <div class="occ-viz-ctrl-group" id="occVizEconomyControls">
+          <label class="occ-viz-check" for="occVizIncludeFarmer">
+            <input type="checkbox" id="occVizIncludeFarmer" checked />
+            <span>Include Farmer</span>
+          </label>
+          <label class="occ-viz-check" for="occVizIncludeOther">
+            <input type="checkbox" id="occVizIncludeOther" checked />
+            <span>Group remaining trades</span>
+          </label>
+        </div>
+        <div class="occ-viz-ctrl" id="occVizNameControls" hidden>
+          <label for="occVizGender">Filter</label>
+          <select id="occVizGender" class="form-select form-select-sm occ-dark-select">
+            <option value="all" selected>All</option>
+            <option value="F">Women</option>
+            <option value="M">Men</option>
+          </select>
+        </div>
+        <span class="occ-viz-meta ms-auto small text-muted" id="occVizMeta"></span>
+      </div>
+
+      <div class="occ-stream-stage" id="occStreamStage">
+        <svg id="occStreamSvg" role="img" aria-label="Interactive decade streamgraph"></svg>
+        <div id="occStreamTooltip" class="occ-stream-tooltip" hidden></div>
+        <div id="occStreamFallback" class="small text-muted p-4 text-center" hidden></div>
+      </div>
+
+      <div id="occStreamLegend" class="occ-stream-legend" role="list" aria-label="Streamgraph legend"></div>
+
+      <div id="occNameDrilldown" class="occ-name-drilldown mt-3" hidden>
+        <div class="d-flex flex-wrap justify-content-between align-items-baseline gap-2 mb-2">
+          <div>
+            <h3 class="h6 mb-0" id="occNameDrillTitle">Selected Name</h3>
+            <span class="small text-muted" id="occNameDrillMeta"></span>
+          </div>
+          <button type="button" class="btn btn-sm btn-outline-secondary" id="occNameDrillClose">
+            <i class="bi bi-x" aria-hidden="true"></i> Close
+          </button>
+        </div>
+        <div id="occNameDrillPeople" class="occ-people-wrap"></div>
+      </div>
     </section>
 
     <section class="occ-grid">
@@ -92,6 +173,7 @@
   <script src="/shared/tts.js"></script>
   <script src="/family/js/lane-tts.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" crossorigin="anonymous"></script>
+  <script src="/family/js/lane-streamgraph-utils.js"></script>
   <script src="/family/js/lane-occupations.js"></script>
 </body>
 </html>

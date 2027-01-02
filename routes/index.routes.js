@@ -32,6 +32,7 @@ import loanPipelineRoutes from './loan-pipeline.routes.js';
 import disastersRoutes from './disasters.routes.js';
 import encompassHubRoutes from './encompass-hub.routes.js';
 import encompassConditionsRoutes from './encompass-conditions.routes.js';
+import encompassTpoRoutes from './encompass-tpo.routes.js';
 import encompassWebhookRoutes from './encompass-webhook.routes.js';
 import fishCatchesRoutes from './fish-catches.routes.js';
 import rockDiscoveryRoutes from './rock-discovery.routes.js';
@@ -111,6 +112,7 @@ export default function buildRoutes(io) {
   api.use('/loan-pipeline', loanPipelineRoutes);
   api.use('/encompass-hub', encompassHubRoutes);
   api.use('/encompass-conditions', encompassConditionsRoutes);
+  api.use('/encompass-tpo', encompassTpoRoutes);
   api.use('/disasters', disastersRoutes);
   api.use('/webhooks', encompassWebhookRoutes);
   api.use('/fish-catches', fishCatchesRoutes);

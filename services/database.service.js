@@ -1261,7 +1261,23 @@ export async function createTables() {
       CREATE INDEX IF NOT EXISTS idx_genealogy_geocode_updated ON genealogy_forward_geocode_cache (updated_at DESC)
     `);
 
-    console.log('✅ Database tables created successfully (including conversation memory, Grateful Dead shows, expandable concert collections, loan pipeline, test executions, unit test files, br_rule_files, processor assignment tool config, Lane graph datasets, lane PDF gallery hides, lane PDF gallery filter presets, and genealogy forward geocode cache)');
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS tpo_org_geocode_cache (
+        query_key VARCHAR(2048) PRIMARY KEY,
+        latitude DOUBLE PRECISION,
+        longitude DOUBLE PRECISION,
+        display_name TEXT,
+        source VARCHAR(64),
+        precision VARCHAR(32),
+        is_miss BOOLEAN NOT NULL DEFAULT FALSE,
+        updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+      )
+    `);
+    await pool.query(`
+      CREATE INDEX IF NOT EXISTS idx_tpo_org_geocode_updated ON tpo_org_geocode_cache (updated_at DESC)
+    `);
+
+    console.log('✅ Database tables created successfully (including conversation memory, Grateful Dead shows, expandable concert collections, loan pipeline, test executions, unit test files, br_rule_files, processor assignment tool config, Lane graph datasets, lane PDF gallery hides, lane PDF gallery filter presets, genealogy forward geocode cache, and TPO org geocode cache)');
     
     // Migrate existing Grateful Dead data to new structure (run in background)
     migrateGratefulDeadData().catch(error => {
